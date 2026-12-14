@@ -38,6 +38,15 @@ public static class ErrorMessages
             [ErrorKeys.AuthenticationRequired] = new(
                 "Sign in to continue.",
                 "سجّل الدخول للمتابعة."),
+            [ErrorKeys.InvalidCredentials] = new(
+                "The username or password is incorrect.",
+                "اسم المستخدم أو كلمة المرور غير صحيحة."),
+            [ErrorKeys.UsernameTaken] = new(
+                "That username is already in use.",
+                "اسم المستخدم هذا مستخدم بالفعل."),
+            [ErrorKeys.HttpsRequired] = new(
+                "Send this request over HTTPS.",
+                "أرسل هذا الطلب عبر اتصال HTTPS."),
             [ErrorKeys.Forbidden] = new(
                 "You do not have permission to perform this action.",
                 "ليس لديك إذن لتنفيذ هذا الإجراء."),
@@ -87,6 +96,12 @@ public static class ErrorMessages
             [nameof(ValidationMessages.MaxLength)] = new(
                 "Enter no more than {1} characters.",
                 "أدخل {1} حرفًا بحد أقصى."),
+            [nameof(ValidationMessages.Length)] = new(
+                "Enter between {2} and {1} characters.",
+                "أدخل من {2} إلى {1} حرفًا."),
+            [nameof(ValidationMessages.UsernameFormat)] = new(
+                "Use 3–32 letters, digits, dots, underscores, or hyphens, starting with a letter or digit.",
+                "استخدم من 3 إلى 32 حرفًا لاتينيًا أو رقمًا أو نقطة أو شرطة سفلية أو شرطة، وابدأ بحرف أو رقم."),
             [nameof(ValidationMessages.SortDirection)] = new(
                 "Use asc for ascending or desc for descending.",
                 "استخدم asc للفرز التصاعدي أو desc للفرز التنازلي."),

@@ -7,16 +7,23 @@ A four-project .NET 10 Web API starter with EF Core 10 and SQLite.
 Install a [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run these commands from the repository root.
 
 ```sh
+dotnet dev-certs https --trust
 dotnet tool restore
 dotnet build
 dotnet run --project WebApi
 ```
 
-The development API listens at `http://localhost:5080`. Use [Swagger UI](http://localhost:5080/swagger) to explore and call the endpoints, or view the [OpenAPI document](http://localhost:5080/openapi/v1.json).
+The Development API listens at `https://localhost:7080` and applies SQLite migrations on startup. Explore the [Swagger UI](https://localhost:7080/swagger) or view the [OpenAPI document](https://localhost:7080/openapi/v1.json).
+
+### Authentication
+
+Register and log in with a username and password. For optional Development seed accounts, set both `Auth:SeedUsers:AlicePassword` and `Auth:SeedUsers:BobPassword` in WebApi's .NET User Secrets before startup. Use 15–128 characters for each password. The resulting usernames are `demo.alice` and `demo.bob`.
+
+Send the access token as `Authorization: Bearer <token>`. Send `X-DigitalHub-Auth: 1` with each auth POST. The API sets the refresh cookie on login and replaces it on refresh. For cross-origin browser calls to those endpoints and logout, enable credentials and use a same-site HTTPS origin.
 
 ### Frontend access
 
-Development allows browser requests from `http://localhost` and `http://127.0.0.1` on ports `3000`, `4200`, and `5173`. Edit `Cors:AllowedOrigins` if your frontend uses a different origin. Use the exact scheme, host, and port without a trailing slash. [Development settings](WebApi/appsettings.Development.json)
+Development allows browser requests from `https://localhost` on ports `3000`, `4200`, and `5173`. Edit `Cors:AllowedOrigins` if your frontend uses a different HTTPS origin. Use the exact scheme, host, and port without a trailing slash. [Development settings](WebApi/appsettings.Development.json)
 
 For deployments outside Development, the allowlist is empty by default. Set `Cors__AllowedOrigins__0` to your frontend origin, for example `https://app.example.com`. Use `Cors__AllowedOrigins__1` for a second origin.
 

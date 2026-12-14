@@ -5,9 +5,11 @@ using System.Text.Json.Serialization.Metadata;
 using Core.Auditing;
 using Core.Exceptions;
 using Infrastructure;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using Services.DependencyInjection;
+using WebApi.Authentication;
 using WebApi.Auditing;
 using WebApi.Middlewares;
 using WebApi.Responses;
@@ -16,9 +18,17 @@ var builder = WebApplication.CreateBuilder(args);
 
 const string FrontendCorsPolicy = "Frontend";
 var frontendOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if (frontendOrigins.Any(origin => !Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
+    uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length != 0 || origin.Contains('*') ||
+    !string.Equals(origin, uri.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase)))
+{
+    throw new InvalidOperationException("Cors:AllowedOrigins must contain exact HTTPS origins without a trailing slash.");
+}
+
 builder.Services.AddCors(options =>
     options.AddPolicy(FrontendCorsPolicy, policy => policy
         .WithOrigins(frontendOrigins)
+        .AllowCredentials()
         .AllowAnyHeader()
         .AllowAnyMethod()
         .WithExposedHeaders(HeaderNames.Location)));
@@ -51,28 +61,63 @@ builder.Services.AddControllers(ApiErrorResponses.ConfigureModelBinding)
         options.SuppressMapClientErrors = true;
         options.InvalidModelStateResponseFactory = ApiErrorResponses.FromModelState;
     });
-builder.Services.AddOpenApi(options => options.AddOperationTransformer((operation, _, _) =>
-{
-    const JsonSchemaType IntegerOrString = JsonSchemaType.Integer | JsonSchemaType.String;
-
-    // MVC binds URL parameters independently of JSON number handling.
-    foreach (var parameter in operation.Parameters ?? [])
+builder.Services.AddOpenApi(options => options
+    .AddDocumentTransformer((document, _, _) =>
     {
-        if (parameter is OpenApiParameter
-            {
-                In: ParameterLocation.Path or ParameterLocation.Query,
-                Schema: OpenApiSchema { Type: IntegerOrString } schema
-            } urlParameter)
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
         {
-            var integerSchema = (OpenApiSchema)schema.CreateShallowCopy();
-            integerSchema.Type = JsonSchemaType.Integer;
-            integerSchema.Pattern = null;
-            urlParameter.Schema = integerSchema;
-        }
-    }
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            Description = "Opaque access token from login or refresh."
+        };
+        return Task.CompletedTask;
+    })
+    .AddOperationTransformer((operation, context, _) =>
+    {
+        const JsonSchemaType IntegerOrString = JsonSchemaType.Integer | JsonSchemaType.String;
 
-    return Task.CompletedTask;
-}));
+        // MVC binds URL parameters independently of JSON number handling.
+        foreach (var parameter in operation.Parameters ?? [])
+        {
+            if (parameter is OpenApiParameter
+                {
+                    In: ParameterLocation.Path or ParameterLocation.Query,
+                    Schema: OpenApiSchema { Type: IntegerOrString } schema
+                } urlParameter)
+            {
+                var integerSchema = (OpenApiSchema)schema.CreateShallowCopy();
+                integerSchema.Type = JsonSchemaType.Integer;
+                integerSchema.Pattern = null;
+                urlParameter.Schema = integerSchema;
+            }
+        }
+
+        if (!context.Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
+        {
+            operation.Security ??= [];
+            operation.Security.Add(new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = []
+            });
+        }
+        else if (context.Description.HttpMethod == HttpMethods.Post &&
+                 context.Description.RelativePath?.StartsWith($"{AuthRequestSecurity.Route}/", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            operation.Parameters ??= [];
+            operation.Parameters.Add(new OpenApiParameter
+            {
+                In = ParameterLocation.Header,
+                Name = AuthRequestSecurity.RequiredHeader,
+                Required = true,
+                Description = $"Set to {AuthRequestSecurity.HeaderValue}.",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String, Enum = [AuthRequestSecurity.HeaderValue] }
+            });
+        }
+
+        return Task.CompletedTask;
+    }));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddApplicationServices();
@@ -84,8 +129,14 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddInfrastructure(connectionString, builder.Environment.ContentRootPath);
+builder.Services.AddDigitalHubAuthentication();
 
 var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
 
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
@@ -97,10 +148,13 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 app.UseStatusCodePages(context => ApiErrorResponses.WriteAsync(context.HttpContext));
 app.UseRouting();
 app.UseCors(FrontendCorsPolicy);
+app.UseWhen(context => context.Request.Path.StartsWithSegments($"/{AuthRequestSecurity.Route}"),
+    branch => branch.UseMiddleware<AuthRequestSecurity>((object)frontendOrigins));
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    await DevelopmentAccounts.InitializeAsync(app);
+    app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(options =>
     {
         options.DocumentTitle = "DigitalHub API";
@@ -108,5 +162,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
-app.Run();
+await app.RunAsync();

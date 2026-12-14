@@ -1,6 +1,7 @@
 using Core.Auditing;
 using Core.Entities;
-using Core.Entities.Books;
+using Infrastructure.Authentication;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -9,9 +10,9 @@ namespace Infrastructure.Persistence.Data;
 public sealed class ApplicationDbContext(
     DbContextOptions<ApplicationDbContext> options,
     TimeProvider timeProvider,
-    ICurrentUser currentUser) : DbContext(options)
+    ICurrentUser currentUser) : IdentityUserContext<ApplicationUser>(options)
 {
-    public DbSet<Book> Books => Set<Book>();
+    internal DbSet<LoginSession> LoginSessions => Set<LoginSession>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -20,6 +21,9 @@ public sealed class ApplicationDbContext(
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ApplicationUser>().Property(user => user.DisplayName)
+            .HasMaxLength(ApplicationUser.MaxDisplayNameLength);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 

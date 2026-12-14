@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="invalid_request" xml:space="preserve"><value>الطلب غير صالح.</value></data>
+  <data name="validation_failed" xml:space="preserve"><value>قيمة واحدة أو أكثر غير صالحة.</value></data>
+  <data name="invalid_sort_field" xml:space="preserve"><value>حقل الفرز المطلوب غير مدعوم.</value></data>
+  <data name="version_required" xml:space="preserve"><value>أرسل الإصدار الحالي للسجل.</value></data>
+  <data name="duplicate_id" xml:space="preserve"><value>يمكن إدراج كل سجل مرة واحدة فقط في طلب التحديث.</value></data>
+  <data name="record_not_found" xml:space="preserve"><value>لم يتم العثور على السجل المطلوب.</value></data>
+  <data name="stale_version" xml:space="preserve"><value>تغيّر السجل. أعد تحميله وحاول مرة أخرى.</value></data>
+  <data name="duplicate_record" xml:space="preserve"><value>يوجد بالفعل سجل بالقيم الفريدة نفسها.</value></data>
+  <data name="related_record_conflict" xml:space="preserve"><value>تتعارض العملية مع سجل مرتبط.</value></data>
+  <data name="authentication_required" xml:space="preserve"><value>سجّل الدخول للمتابعة.</value></data>
+  <data name="forbidden" xml:space="preserve"><value>ليس لديك إذن لتنفيذ هذا الإجراء.</value></data>
+  <data name="not_found" xml:space="preserve"><value>لم يتم العثور على المورد المطلوب.</value></data>
+  <data name="method_not_allowed" xml:space="preserve"><value>طريقة HTTP هذه غير مسموح بها لنقطة الوصول المطلوبة.</value></data>
+  <data name="not_acceptable" xml:space="preserve"><value>تنسيق الاستجابة المطلوب غير متاح.</value></data>
+  <data name="request_timeout" xml:space="preserve"><value>انتهت مهلة الطلب. حاول مرة أخرى.</value></data>
+  <data name="conflict" xml:space="preserve"><value>يتعارض الطلب مع الحالة الحالية للمورد.</value></data>
+  <data name="payload_too_large" xml:space="preserve"><value>حجم محتوى الطلب أكبر من الحد المسموح به.</value></data>
+  <data name="unsupported_media_type" xml:space="preserve"><value>نوع محتوى الطلب غير مدعوم.</value></data>
+  <data name="too_many_requests" xml:space="preserve"><value>تم إرسال عدد كبير من الطلبات. حاول مرة أخرى لاحقًا.</value></data>
+  <data name="internal_error" xml:space="preserve"><value>حدث خطأ غير متوقع.</value></data>
+  <data name="external_service_error" xml:space="preserve"><value>لم تتمكن خدمة خارجية من إكمال الطلب.</value></data>
+  <data name="service_unavailable" xml:space="preserve"><value>الخدمة غير متاحة مؤقتًا.</value></data>
+  <data name="gateway_timeout" xml:space="preserve"><value>لم تستجب خدمة خارجية خلال المهلة المحددة.</value></data>
+  <data name="Required" xml:space="preserve"><value>هذا الحقل مطلوب.</value></data>
+  <data name="Range" xml:space="preserve"><value>أدخل قيمة بين {1} و{2}.</value></data>
+  <data name="MaxLength" xml:space="preserve"><value>أدخل {1} حرفًا بحد أقصى.</value></data>
+  <data name="SortDirection" xml:space="preserve"><value>استخدم asc للفرز التصاعدي أو desc للفرز التنازلي.</value></data>
+  <data name="PageOffset" xml:space="preserve"><value>إزاحة الصفحة تتجاوز الحد المسموح به.</value></data>
+  <data name="InvalidValue" xml:space="preserve"><value>أدخل قيمة صالحة.</value></data>
+  <data name="RequestBodyRequired" xml:space="preserve"><value>أرسل محتوى الطلب.</value></data>
+</root>

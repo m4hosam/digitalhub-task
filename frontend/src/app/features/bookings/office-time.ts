@@ -1,14 +1,25 @@
 import { TZDate } from '@date-fns/tz';
+import type { Language } from '../../core/i18n/i18n';
 
 const officeZone = 'Africa/Cairo';
 export const openingTime = '08:00';
 export const closingTime = '20:00';
 export const maximumDurationMinutes = 240;
 
-const timeFormatter = new Intl.DateTimeFormat('en-GB', {
+const timeOptions: Intl.DateTimeFormatOptions = {
   timeZone: officeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
-const dayFormatter = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' });
+};
+const timeFormatters = {
+  en: new Intl.DateTimeFormat('en-GB', timeOptions),
+  ar: new Intl.DateTimeFormat('ar-EG', timeOptions),
+};
+const dayFormatters = {
+  en: new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' }),
+  ar: new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', calendar: 'gregory' }),
+};
+
+export type BookingTimeError = 'invalidBookingTime' | 'endTimeBeforeStart' | 'outsideOfficeHours'
+  | 'pastStartTime' | 'bookingTooLong';
 
 export function officeToday(now = new Date()): string {
   return dateKey(TZDate.tz(officeZone, now.getTime()));
@@ -37,12 +48,12 @@ export function moveDay(key: string, offset: number): string {
   return dateKey(date);
 }
 
-export function formatDay(key: string): string {
-  return dayFormatter.format(datePickerValue(key));
+export function formatDay(key: string, language: Language = 'en'): string {
+  return dayFormatters[language].format(datePickerValue(key));
 }
 
-export function formatBookingTime(instant: string): string {
-  return timeFormatter.format(new Date(instant));
+export function formatBookingTime(instant: string, language: Language = 'en'): string {
+  return timeFormatters[language].format(new Date(instant));
 }
 
 export function bookingInstant(key: string, time: string): Date {
@@ -77,24 +88,24 @@ export function initialBookingTimes(key: string, now = new Date()): { start: str
   return { start: clockLabel(start), end: clockLabel(Math.min(start + 60, closing)) };
 }
 
-export function validateBookingTime(key: string, start: string, end: string, now = new Date()): string | null {
+export function validateBookingTime(key: string, start: string, end: string, now = new Date()): BookingTimeError | null {
   const startMinute = timeMinutes(start);
   const endMinute = timeMinutes(end);
 
   if (!Number.isFinite(startMinute) || !Number.isFinite(endMinute)) {
-    return 'Enter a valid start time and end time.';
+    return 'invalidBookingTime';
   }
   if (endMinute <= startMinute) {
-    return 'End time must be after start time.';
+    return 'endTimeBeforeStart';
   }
   if (startMinute < timeMinutes(openingTime) || endMinute > timeMinutes(closingTime)) {
-    return 'Choose times between 08:00 and 20:00 Cairo time.';
+    return 'outsideOfficeHours';
   }
   if (bookingInstant(key, start).getTime() < now.getTime()) {
-    return 'Choose a start time in the future.';
+    return 'pastStartTime';
   }
   if (endMinute - startMinute > maximumDurationMinutes) {
-    return 'A booking can last up to four hours.';
+    return 'bookingTooLong';
   }
   return null;
 }

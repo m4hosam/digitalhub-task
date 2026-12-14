@@ -16,9 +16,7 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
       }
 
       const body = failure.error as Partial<ApiResponse<never>> | null;
-      const fallback = failure.status === 0
-        ? 'Could not connect to DigitalHub. Check your connection and try again.'
-        : 'The request could not be completed. Please try again.';
+      const fallback = failure.status === 0 ? 'networkError' : 'requestFailed';
       return throwError(() => new ApiError(failure.status, body?.error ?? null, fallback));
     }),
   );

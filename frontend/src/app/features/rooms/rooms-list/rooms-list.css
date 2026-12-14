@@ -5,9 +5,10 @@
   border-radius: 1.15rem;
   padding: clamp(1.4rem, 4.2vw, 3rem);
   color: white;
-  background: linear-gradient(90deg, #132d24 5%, #132d24eb 25%, #132d24ad 47%, #132d2410 100%),
+  background: linear-gradient(var(--banner-direction, 90deg), #132d24 5%, #132d24eb 25%, #132d24ad 47%, #132d2410 100%),
     #18372c url('/meeting-room.jpg') center 56% / cover no-repeat;
 }
+.rooms-banner:dir(rtl) { --banner-direction: 270deg; }
 .banner-copy { max-width: 30rem; }
 .location {
   display: inline-flex;

@@ -1,37 +1,37 @@
 <p-dialog
-  [header]="'Book ' + room().name" [visible]="true" [modal]="true" [draggable]="false" [resizable]="false"
+  [header]="i18n.t('bookRoom', room().name)" [visible]="true" [modal]="true" [draggable]="false" [resizable]="false"
   [closable]="!pending()" [closeOnEscape]="!pending()" [style]="{ width: 'min(31rem, calc(100vw - 2rem))' }"
   (visibleChange)="!$event && closed.emit()"
 >
-  <p class="booking-day"><i class="pi pi-calendar" aria-hidden="true"></i> {{ formatDay(date()) }}</p>
+  <p class="booking-day"><i class="pi pi-calendar" aria-hidden="true"></i> {{ formatDay(date(), i18n.language()) }}</p>
 
   <form class="booking-form" [formGroup]="form" (ngSubmit)="save()">
     @if (error(); as failure) {
       <app-error-message [error]="failure" />
     }
     <div class="field">
-      <label for="booking-title">Meeting title</label>
+      <label for="booking-title">{{ i18n.t('meetingTitle') }}</label>
       <input
         pInputText id="booking-title" type="text" formControlName="title" required
-        placeholder="e.g. Sprint planning" maxlength="200" [readOnly]="pending()"
+        [placeholder]="i18n.t('meetingTitlePlaceholder')" maxlength="200" [readOnly]="pending()"
         [invalid]="form.controls.title.touched && form.controls.title.invalid"
         [attr.aria-invalid]="form.controls.title.touched && form.controls.title.invalid"
         [attr.aria-describedby]="form.controls.title.touched && form.controls.title.invalid ? 'title-error' : null"
       >
       @if (form.controls.title.touched && form.controls.title.invalid) {
-        <small id="title-error" class="field-error">Enter a meeting title up to 200 characters.</small>
+        <small id="title-error" class="field-error">{{ i18n.t('meetingTitleInvalid') }}</small>
       }
     </div>
 
     <div class="field">
-      <label for="booked-by">Booked by</label>
-      <input pInputText id="booked-by" type="text" [value]="bookedBy()" readonly>
+      <label for="booked-by">{{ i18n.t('bookedBy') }}</label>
+      <input pInputText id="booked-by" type="text" dir="auto" [value]="bookedBy()" readonly>
     </div>
 
     <fieldset class="time-fields" aria-describedby="time-hint">
-      <legend class="visually-hidden">Booking times</legend>
+      <legend class="visually-hidden">{{ i18n.t('bookingTimes') }}</legend>
       <div class="field">
-        <label for="booking-start">Start time</label>
+        <label for="booking-start">{{ i18n.t('startTime') }}</label>
         <input
           pInputText id="booking-start" type="time" formControlName="start" required
           [min]="openingTime" [max]="closingTime" [readOnly]="pending()"
@@ -41,11 +41,11 @@
           (input)="timeError.set(null)"
         >
         @if (form.controls.start.touched && form.controls.start.invalid) {
-          <small id="start-error" class="field-error">Enter a start time.</small>
+          <small id="start-error" class="field-error">{{ i18n.t('startTimeRequired') }}</small>
         }
       </div>
       <div class="field">
-        <label for="booking-end">End time</label>
+        <label for="booking-end">{{ i18n.t('endTime') }}</label>
         <input
           pInputText id="booking-end" type="time" formControlName="end" required
           [min]="openingTime" [max]="closingTime" [readOnly]="pending()"
@@ -55,19 +55,19 @@
           (input)="timeError.set(null)"
         >
         @if (form.controls.end.touched && form.controls.end.invalid) {
-          <small id="end-error" class="field-error">Enter an end time.</small>
+          <small id="end-error" class="field-error">{{ i18n.t('endTimeRequired') }}</small>
         }
       </div>
-      <small id="time-hint" class="field-hint">08:00–20:00 Cairo time · Up to four hours</small>
+      <small id="time-hint" class="field-hint">{{ i18n.t('bookingTimeHint') }}</small>
       @if (timeError(); as message) {
-        <small class="field-error time-error" role="alert">{{ message }}</small>
+        <small class="field-error time-error" role="alert">{{ i18n.t(message) }}</small>
       }
     </fieldset>
 
     <div class="form-actions">
-      <p-button type="button" label="Close" severity="secondary" [outlined]="true"
+      <p-button type="button" [label]="i18n.t('close')" severity="secondary" [outlined]="true"
         [disabled]="pending()" (onClick)="closed.emit()" />
-      <p-button type="submit" label="Confirm booking" icon="pi pi-check" [disabled]="pending()" [loading]="pending()" />
+      <p-button type="submit" [label]="i18n.t('confirmBooking')" icon="pi pi-check" [disabled]="pending()" [loading]="pending()" />
     </div>
   </form>
 </p-dialog>

@@ -28,6 +28,8 @@ npm start -- --ssl-cert .ssl/localhost.pem --ssl-key .ssl/localhost.key
 
 Open [DigitalHub Rooms](https://localhost:4200). Click **Demo Alice** or **Demo Bob** to fill the sign-in fields and sign in immediately, or enter credentials manually. Choose a room, pick a date, and select **New booking**. The schedule shows **Cancel** for bookings created by the signed-in user.
 
+Use **English** or **العربية** in the header to switch languages. The browser remembers the selection. Arabic uses a right-to-left layout. Validation messages and API errors follow the selected language.
+
 ### Frontend structure and checks
 
 - `frontend/src/app/core` holds the API envelope, error and session interceptors, authentication guard, and workspace layout.
@@ -35,7 +37,7 @@ Open [DigitalHub Rooms](https://localhost:4200). Click **Demo Alice** or **Demo 
 - `frontend/src/app/features` holds the lazy-loaded sign-in page, room directory at `/rooms`, and schedule and booking form at `/rooms/:id/schedule`. The selected Cairo date can be shared through the `date` query parameter in `yyyy-MM-dd` format.
 - `frontend/src/environments` holds the API base URL and development demo-account setting.
 
-Run `npm test -- --watch=false` and `npm run build` from `frontend`. The unit tests cover Cairo daylight-saving conversion and booking time boundaries. Run `dotnet test DigitalHub.slnx` from `backend` for the API integration tests.
+Run `npm test -- --watch=false` and `npm run build` from `frontend`. The tests cover Cairo daylight-saving conversion, booking time boundaries, and error localization. Run `dotnet test DigitalHub.slnx` from `backend` for the API integration tests.
 
 ### Assumptions and future work
 
@@ -149,7 +151,7 @@ For validation failures, `error.details` maps each field name to an array of mes
 
 ## Add English and Arabic error translations
 
-Error summaries and field details include both languages in a single response. Angular can select `messageEn` or `messageAr` at either level without sending `Accept-Language`.
+Error summaries and field details include both languages in a single response. Angular displays `messageEn` or `messageAr` according to the selected language. It uses the other translation if the selected one is missing, or a localized generic message if the response has no usable error summary.
 
 1. Declare a stable key such as `public const string RecordEditLocked = "record_edit_locked";`. [ErrorKeys.cs](Core/Errors/ErrorKeys.cs)
 2. Add both translations in one catalog entry. [ErrorMessages.cs](Core/Errors/ErrorMessages.cs)

@@ -12,10 +12,10 @@ describe('Cairo booking time', () => {
   it('allows exactly four hours ending at close and rejects invalid ranges', () => {
     const now = new Date('2027-06-15T12:00:00Z');
     expect(validateBookingTime('2027-06-15', '16:00', '20:00', now)).toBeNull();
-    expect(validateBookingTime('2027-06-15', '15:59', '20:00', now)).toContain('four hours');
-    expect(validateBookingTime('2027-06-15', '15:00', '15:00', now)).toContain('after');
-    expect(validateBookingTime('2027-06-15', '14:59', '17:00', now)).toContain('future');
-    expect(validateBookingTime('2027-06-15', '19:00', '20:01', now)).toContain('08:00');
+    expect(validateBookingTime('2027-06-15', '15:59', '20:00', now)).toBe('bookingTooLong');
+    expect(validateBookingTime('2027-06-15', '15:00', '15:00', now)).toBe('endTimeBeforeStart');
+    expect(validateBookingTime('2027-06-15', '14:59', '17:00', now)).toBe('pastStartTime');
+    expect(validateBookingTime('2027-06-15', '19:00', '20:01', now)).toBe('outsideOfficeHours');
   });
 
   it('offers the last usable minute and stops offering bookings after it', () => {

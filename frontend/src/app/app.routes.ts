@@ -1,10 +1,11 @@
 import { Routes } from '@angular/router';
 import { redirectSignedIn, requireSession } from './core/auth/auth.guard';
+import type { MessageKey } from './core/i18n/en';
 
 export const routes: Routes = [
   {
     path: 'login',
-    title: 'Sign in | DigitalHub Rooms',
+    title: 'signIn' satisfies MessageKey,
     canActivate: [redirectSignedIn],
     loadComponent: () => import('./features/auth/login/login').then((view) => view.Login),
   },
@@ -15,12 +16,12 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Meeting rooms | DigitalHub Rooms',
+        title: 'meetingRooms' satisfies MessageKey,
         loadComponent: () => import('./features/rooms/rooms-list/rooms-list').then((view) => view.RoomsList),
       },
       {
         path: ':id/schedule',
-        title: 'Room schedule | DigitalHub Rooms',
+        title: 'roomSchedule' satisfies MessageKey,
         loadComponent: () => import('./features/bookings/room-schedule/room-schedule').then((view) => view.RoomSchedule),
       },
     ],

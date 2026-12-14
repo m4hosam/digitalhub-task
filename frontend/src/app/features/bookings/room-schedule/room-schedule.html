@@ -1,8 +1,10 @@
-<a class="back-link" routerLink="/rooms"><i class="pi pi-arrow-left" aria-hidden="true"></i> All rooms</a>
+<a class="back-link" routerLink="/rooms">
+  <i class="pi pi-arrow-left directional-icon" aria-hidden="true"></i> {{ i18n.t('allRooms') }}
+</a>
 
 @let directory = roomsState();
 @if (directory.status === 'loading') {
-  <app-loading label="Loading room details…" />
+  <app-loading [label]="i18n.t('loadingRoom')" />
 } @else if (directory.status === 'error') {
   <app-error-message [error]="directory.error" [retryable]="true" (retry)="loadRooms()" />
 } @else if (room(); as selectedRoom) {
@@ -11,34 +13,34 @@
     <div class="room-summary">
       <span class="room-mark"><i class="pi pi-building" aria-hidden="true"></i></span>
       <div>
-        <h1>{{ selectedRoom.name }}</h1>
+        <h1><bdi>{{ selectedRoom.name }}</bdi></h1>
         <p>
-          <span><i class="pi pi-users" aria-hidden="true"></i> {{ selectedRoom.capacity }} seats</span>
-          <span><i class="pi pi-map-marker" aria-hidden="true"></i> Floor {{ selectedRoom.floor }}</span>
+          <span><i class="pi pi-users" aria-hidden="true"></i> {{ i18n.count('seats', selectedRoom.capacity) }}</span>
+          <span><i class="pi pi-map-marker" aria-hidden="true"></i> {{ i18n.t('floor', selectedRoom.floor) }}</span>
         </p>
       </div>
     </div>
-    <p-button label="New booking" icon="pi pi-plus" [disabled]="!canBook()" (onClick)="openBooking(selectedRoom, $event)" />
+    <p-button [label]="i18n.t('newBooking')" icon="pi pi-plus" [disabled]="!canBook()" (onClick)="openBooking(selectedRoom, $event)" />
   </header>
 
   <section class="schedule" aria-labelledby="schedule-heading">
     <header class="schedule-header">
       <div>
-        <h2 id="schedule-heading">Daily schedule</h2>
-        <p><i class="pi pi-clock" aria-hidden="true"></i> 08:00–20:00 Cairo time</p>
+        <h2 id="schedule-heading">{{ i18n.t('dailySchedule') }}</h2>
+        <p><i class="pi pi-clock" aria-hidden="true"></i> {{ i18n.t('officeHours') }}</p>
       </div>
-      <div class="date-controls" role="group" aria-label="Schedule date">
-        <p-button label="Today" severity="secondary" [outlined]="true" (onClick)="goToDate(today())" />
+      <div class="date-controls" role="group" [attr.aria-label]="i18n.t('scheduleDate')">
+        <p-button [label]="i18n.t('today')" severity="secondary" [outlined]="true" (onClick)="goToDate(today())" />
         <div class="calendar-controls">
-          <p-button icon="pi pi-chevron-left" ariaLabel="Previous day" severity="secondary" [text]="true"
+          <p-button icon="pi pi-chevron-left directional-icon" [ariaLabel]="i18n.t('previousDay')" severity="secondary" [text]="true"
             [disabled]="date() === '0001-01-01'" (onClick)="changeDay(-1)" />
           <p-datepicker
-            inputId="schedule-date" ariaLabel="Schedule date" dateFormat="dd M yy"
+            inputId="schedule-date" [ariaLabel]="i18n.t('scheduleDate')" [dateFormat]="i18n.language() === 'ar' ? 'd MM yy' : 'dd M yy'"
             [ngModel]="calendarDate()" [readonlyInput]="true" [showIcon]="true" iconDisplay="input"
             [style]="{ width: '100%' }" [inputStyle]="{ width: '100%', minWidth: '0', fontSize: '0.86rem' }"
             (ngModelChange)="pickDate($event)"
           />
-          <p-button icon="pi pi-chevron-right" ariaLabel="Next day" severity="secondary" [text]="true"
+          <p-button icon="pi pi-chevron-right directional-icon" [ariaLabel]="i18n.t('nextDay')" severity="secondary" [text]="true"
             [disabled]="date() === '9999-12-31'" (onClick)="changeDay(1)" />
         </div>
       </div>
@@ -46,9 +48,9 @@
 
     <div class="schedule-body">
       <div class="day-heading" aria-live="polite">
-        <h3 #dayHeading tabindex="-1">{{ formatDay(date()) }}</h3>
+        <h3 #dayHeading tabindex="-1">{{ formatDay(date(), i18n.language()) }}</h3>
         @if (daily.status === 'ready') {
-          <span>{{ daily.data.length }} {{ daily.data.length === 1 ? 'booking' : 'bookings' }}</span>
+          <span>{{ i18n.count('bookings', daily.data.length) }}</span>
         }
       </div>
 
@@ -58,22 +60,22 @@
 
       @switch (daily.status) {
         @case ('loading') {
-          <app-loading label="Loading the schedule…" />
+          <app-loading [label]="i18n.t('loadingSchedule')" />
         }
         @case ('error') {
           <app-error-message [error]="daily.error" [retryable]="true" (retry)="loadSchedule()" />
         }
         @case ('ready') {
           @if (!canBook()) {
-            <p class="closed-hours"><i class="pi pi-info-circle" aria-hidden="true"></i> Choose a future date to make a new booking.</p>
+            <p class="closed-hours"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ i18n.t('futureDate') }}</p>
           }
           @if (!daily.data.length) {
             <div class="empty-schedule">
               <span><i class="pi pi-calendar" aria-hidden="true"></i></span>
-              <h4>No bookings for this day</h4>
+              <h4>{{ i18n.t('noBookings') }}</h4>
               @if (canBook()) {
-                <p>Choose a time during office hours to book this room.</p>
-                <p-button label="Book this room" icon="pi pi-plus" [outlined]="true" (onClick)="openBooking(selectedRoom, $event)" />
+                <p>{{ i18n.t('chooseBookingTime') }}</p>
+                <p-button [label]="i18n.t('bookThisRoom')" icon="pi pi-plus" [outlined]="true" (onClick)="openBooking(selectedRoom, $event)" />
               }
             </div>
           } @else {
@@ -81,14 +83,14 @@
               @for (booking of daily.data; track booking.id) {
                 <li>
                   <div class="booking-time"><i class="pi pi-clock" aria-hidden="true"></i>
-                    <span>{{ time(booking.startTime) }}–{{ time(booking.endTime) }}</span>
+                    <bdi dir="ltr">{{ time(booking.startTime, i18n.language()) }}–{{ time(booking.endTime, i18n.language()) }}</bdi>
                   </div>
                   <div class="booking-info">
-                    <strong>{{ booking.title }}</strong>
-                    <small>Booked by {{ booking.bookedBy }}</small>
+                    <strong><bdi>{{ booking.title }}</bdi></strong>
+                    <small>{{ i18n.t('bookedByName', booking.bookedBy) }}</small>
                   </div>
                   @if (booking.canCancel) {
-                    <p-button label="Cancel" [ariaLabel]="'Cancel ' + booking.title" severity="danger" [text]="true"
+                    <p-button [label]="i18n.t('cancel')" [ariaLabel]="i18n.t('cancelNamedBooking', booking.title)" severity="danger" [text]="true"
                       [loading]="cancelling() === booking.id" [disabled]="cancelling() !== null"
                       (onClick)="confirmCancel($event, booking)" />
                   }
@@ -102,8 +104,8 @@
   </section>
 } @else {
   <div class="missing-room">
-    <h1>Room unavailable</h1>
-    <p>Choose a room from the <a routerLink="/rooms">room directory</a>.</p>
+    <h1>{{ i18n.t('roomUnavailable') }}</h1>
+    <p><a routerLink="/rooms">{{ i18n.t('chooseFromDirectory') }}</a></p>
   </div>
 }
 

@@ -1,11 +1,12 @@
 import { provideHttpClient, withInterceptors, withNoXsrfProtection } from '@angular/common/http';
 import { ApplicationConfig } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, TitleStrategy, withInMemoryScrolling } from '@angular/router';
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
+import { LocalizedTitleStrategy } from './core/i18n/i18n';
 import { apiErrorInterceptor } from './core/interceptors/api-error.interceptor';
 import { apiSessionInterceptor } from './core/interceptors/api-session.interceptor';
 
@@ -34,6 +35,7 @@ const DigitalHubPreset = definePreset(Aura, {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
+    { provide: TitleStrategy, useClass: LocalizedTitleStrategy },
     // The backend issues a session-bound token in the response body instead of a readable cookie.
     provideHttpClient(withNoXsrfProtection(), withInterceptors([
       apiErrorInterceptor,

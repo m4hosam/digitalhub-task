@@ -6,11 +6,14 @@ import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { finalize } from 'rxjs';
 import { ApiError, asApiError } from '../../../core/api/api-error';
+import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
 import { Room } from '../../rooms/room.model';
 import { Booking } from '../booking.model';
 import { BookingsService } from '../bookings.service';
-import { bookingInstant, closingTime, formatDay, initialBookingTimes, openingTime, validateBookingTime } from '../office-time';
+import {
+  bookingInstant, BookingTimeError, closingTime, formatDay, initialBookingTimes, openingTime, validateBookingTime,
+} from '../office-time';
 
 @Component({
   selector: 'app-booking-form',
@@ -31,6 +34,7 @@ export class BookingForm implements OnInit {
   readonly closed = output<void>();
   readonly conflict = output<void>();
 
+  protected readonly i18n = inject(I18n);
   protected readonly form = this.builder.group({
     title: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(200)]],
     start: ['', Validators.required],
@@ -38,7 +42,7 @@ export class BookingForm implements OnInit {
   });
   protected readonly pending = signal(false);
   protected readonly error = signal<ApiError | null>(null);
-  protected readonly timeError = signal<string | null>(null);
+  protected readonly timeError = signal<BookingTimeError | null>(null);
   protected readonly formatDay = formatDay;
   protected readonly openingTime = openingTime;
   protected readonly closingTime = closingTime;

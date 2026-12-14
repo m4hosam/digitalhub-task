@@ -1,8 +1,8 @@
 export type ApiResponse<T> = { data: T; error: null } | { data: null; error: ErrorInfo };
 
 export interface ErrorTranslation {
-  messageEn: string;
-  messageAr: string;
+  messageEn?: string | null;
+  messageAr?: string | null;
 }
 
 export interface ErrorInfo extends ErrorTranslation {

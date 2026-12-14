@@ -10,12 +10,14 @@ import { DemoAccount } from '../../../../environments/environment.model';
 import { ApiError, asApiError } from '../../../core/api/api-error';
 import { roomsReturnUrl } from '../../../core/auth/auth.guard';
 import { AuthService } from '../../../core/auth/auth.service';
+import { I18n } from '../../../core/i18n/i18n';
 import { Brand } from '../../../shared/brand/brand';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
+import { LanguageSwitch } from '../../../shared/language-switch/language-switch';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, Button, ButtonDirective, InputText, Brand, ErrorMessage],
+  imports: [ReactiveFormsModule, Button, ButtonDirective, InputText, Brand, ErrorMessage, LanguageSwitch],
   templateUrl: './login.html',
   styleUrl: './login.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +29,7 @@ export class Login {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly i18n = inject(I18n);
   protected readonly form = this.formBuilder.group({
     username: ['', [Validators.required, Validators.maxLength(32)]],
     password: ['', [Validators.required, Validators.maxLength(128)]],

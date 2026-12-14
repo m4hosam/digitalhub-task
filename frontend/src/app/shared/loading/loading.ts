@@ -23,5 +23,5 @@ import { ProgressSpinner } from 'primeng/progressspinner';
   `,
 })
 export class Loading {
-  readonly label = input('Loading…');
+  readonly label = input.required<string>();
 }

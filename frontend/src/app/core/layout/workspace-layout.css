@@ -1,6 +1,7 @@
 .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
 .topbar-inner { min-height: 4.55rem; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
 .brand-link { display: inline-flex; line-height: 0; text-decoration: none; flex-shrink: 0; }
+.topbar-actions { display: flex; align-items: center; gap: 0.65rem; }
 .account { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
 .account-avatar {
   display: grid;
@@ -21,7 +22,13 @@
 .workspace { padding-block: clamp(1.45rem, 4vw, 2.6rem) 3rem; }
 .workspace > app-error-message { margin-bottom: 1.25rem; }
 
-@media (max-width: 480px) {
+@media (max-width: 550px) {
   .account-name { display: none; }
   .account p-button { margin-inline-start: 0; }
+}
+
+@media (max-width: 390px) {
+  .topbar-inner { flex-wrap: wrap; padding-block: 0.5rem; }
+  .topbar-actions { margin-inline-start: auto; }
+  .account-avatar { display: none; }
 }

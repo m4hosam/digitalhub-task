@@ -12,6 +12,7 @@ import { BehaviorSubject, combineLatest, finalize, interval, map, of, switchMap 
 import { ApiError, asApiError } from '../../../core/api/api-error';
 import { loadState, LoadState } from '../../../core/api/load-state';
 import { AuthService } from '../../../core/auth/auth.service';
+import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
 import { Loading } from '../../../shared/loading/loading';
 import { Room } from '../../rooms/room.model';
@@ -52,6 +53,7 @@ export class RoomSchedule {
   private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
   private readonly now = toSignal(interval(30_000).pipe(map(() => new Date())), { initialValue: new Date() });
 
+  protected readonly i18n = inject(I18n);
   protected readonly today = computed(() => officeToday(this.now()));
   protected readonly date = computed(() => {
     const supplied = this.queryParams().get('date');
@@ -148,18 +150,18 @@ export class RoomSchedule {
     this.slot.set(null);
     this.bookingTrigger = undefined;
     this.loadSchedule();
-    this.messages.add({ severity: 'success', summary: 'Room booked', detail: booking.title });
+    this.messages.add({ severity: 'success', summary: this.i18n.t('bookingCreated'), detail: booking.title });
     this.focusAfterRender();
   }
 
   protected confirmCancel(event: MouseEvent, booking: Booking): void {
     this.confirmations.confirm({
       target: event.currentTarget as HTMLElement,
-      header: 'Cancel this booking?',
-      message: `“${booking.title}” will be removed and the time slot will become available.`,
+      header: this.i18n.t('cancelBookingQuestion'),
+      message: this.i18n.t('cancelBookingExplanation', booking.title),
       icon: 'pi pi-exclamation-triangle',
-      acceptButtonProps: { label: 'Cancel booking', severity: 'danger' },
-      rejectButtonProps: { label: 'Keep booking', severity: 'secondary', outlined: true },
+      acceptButtonProps: { label: this.i18n.t('cancelBooking'), severity: 'danger' },
+      rejectButtonProps: { label: this.i18n.t('keepBooking'), severity: 'secondary', outlined: true },
       accept: () => this.cancelBooking(booking),
     });
   }
@@ -176,7 +178,7 @@ export class RoomSchedule {
     ).subscribe({
       next: () => {
         this.loadSchedule();
-        this.messages.add({ severity: 'success', summary: 'Booking cancelled', detail: booking.title });
+        this.messages.add({ severity: 'success', summary: this.i18n.t('bookingCancelled'), detail: booking.title });
         this.focusAfterRender();
       },
       error: (failure: unknown) => {

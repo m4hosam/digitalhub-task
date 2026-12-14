@@ -13,7 +13,8 @@
   padding: clamp(1.5rem, 4vw, 4.25rem);
 }
 
-.login-brand { line-height: 0; }
+.login-brand { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; }
+.login-brand app-brand { line-height: 0; }
 .login-content { width: min(100%, 25.5rem); margin-inline: auto; }
 h1 { font-size: clamp(2.7rem, 4.8vw, 4rem); line-height: 1.02; margin: 0; letter-spacing: -0.075em; }
 .intro { margin: 0.75rem 0 1.75rem; color: var(--muted); line-height: 1.55; }
@@ -47,7 +48,7 @@ p-button { display: block; margin-top: 0.25rem; --p-button-padding-y: 0.75rem; }
 
 .login-footer { display: flex; gap: 0.4rem; align-items: center; color: var(--muted); font-size: 0.76rem; }
 .login-footer i { font-size: 0.78rem; }
-.login-photo { position: sticky; top: 0; height: calc(100svh - 2rem); margin: 1rem 1rem 1rem 0; border-radius: 1.35rem; overflow: hidden; }
+.login-photo { position: sticky; top: 0; height: calc(100svh - 2rem); margin-block: 1rem; margin-inline-end: 1rem; border-radius: 1.35rem; overflow: hidden; }
 .login-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 56% center; }
 
 @media (max-width: 860px) {

@@ -1,10 +1,8 @@
 using System.Diagnostics;
-using System.Globalization;
 using Core.Errors;
 using Core.SharedModels.Response;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
-using Microsoft.Net.Http.Headers;
 
 namespace WebApi.Responses;
 
@@ -15,26 +13,25 @@ internal static class ApiErrorResponses
         options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider());
 
         var messages = options.ModelBindingMessageProvider;
-        messages.SetMissingBindRequiredValueAccessor(_ => ErrorMessages.Required);
-        messages.SetMissingKeyOrValueAccessor(() => ErrorMessages.Required);
-        messages.SetMissingRequestBodyRequiredValueAccessor(() => ErrorMessages.RequestBodyRequired);
-        messages.SetValueMustNotBeNullAccessor(_ => ErrorMessages.Required);
-        messages.SetAttemptedValueIsInvalidAccessor((_, _) => ErrorMessages.InvalidValue);
-        messages.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => ErrorMessages.InvalidValue);
-        messages.SetUnknownValueIsInvalidAccessor(_ => ErrorMessages.InvalidValue);
-        messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => ErrorMessages.InvalidValue);
+        messages.SetMissingBindRequiredValueAccessor(_ => ValidationMessages.Required);
+        messages.SetMissingKeyOrValueAccessor(() => ValidationMessages.Required);
+        messages.SetMissingRequestBodyRequiredValueAccessor(() => ValidationMessages.RequestBodyRequired);
+        messages.SetValueMustNotBeNullAccessor(_ => ValidationMessages.Required);
+        messages.SetAttemptedValueIsInvalidAccessor((_, _) => ValidationMessages.InvalidValue);
+        messages.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => ValidationMessages.InvalidValue);
+        messages.SetUnknownValueIsInvalidAccessor(_ => ValidationMessages.InvalidValue);
+        messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => ValidationMessages.InvalidValue);
     }
 
     public static IActionResult FromModelState(ActionContext context)
     {
-        var details = new Dictionary<string, string[]>();
+        var details = new Dictionary<string, ErrorTranslation[]>();
         foreach (var (field, entry) in context.ModelState)
         {
             if (entry is { Errors.Count: > 0 })
             {
-                details[field] = entry.Errors.Select(error => string.IsNullOrEmpty(error.ErrorMessage)
-                    ? ErrorMessages.InvalidValue
-                    : error.ErrorMessage).ToArray();
+                details[field] = entry.Errors.Select(error => ValidationMessages.GetTranslations(error.ErrorMessage))
+                    .ToArray();
             }
         }
 
@@ -43,19 +40,18 @@ internal static class ApiErrorResponses
     }
 
     public static Task WriteAsync(
-        HttpContext context, string? messageKey = null, IReadOnlyDictionary<string, string[]>? details = null) =>
+        HttpContext context, string? messageKey = null, IReadOnlyDictionary<string, ErrorTranslation[]>? details = null) =>
         context.Response.WriteAsJsonAsync(
             Create(context, context.Response.StatusCode, messageKey, details), context.RequestAborted);
 
     private static ApiResponse<object?> Create(
-        HttpContext context, int status, string? messageKey, IReadOnlyDictionary<string, string[]>? details)
+        HttpContext context, int status, string? messageKey, IReadOnlyDictionary<string, ErrorTranslation[]>? details)
     {
         var defaultKey = GetStatusMessageKey(status);
         var key = messageKey ?? defaultKey;
         var translation = ErrorMessages.Find(key) ?? ErrorMessages.Find(defaultKey)!;
 
-        context.Response.Headers.ContentLanguage = CultureInfo.CurrentUICulture.Name;
-        context.Response.Headers.AppendCommaSeparatedValues(HeaderNames.Vary, HeaderNames.AcceptLanguage);
+        context.Response.Headers.ContentLanguage = "en, ar";
 
         return ApiResponse.Fail(new ErrorInfo(
             key, translation.MessageEn, translation.MessageAr,

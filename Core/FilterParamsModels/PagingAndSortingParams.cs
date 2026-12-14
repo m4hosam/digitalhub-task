@@ -7,27 +7,27 @@ public class PagingAndSortingParams : IValidatableObject
 {
     public const int MaxPageSize = 100;
 
-    [Range(1, int.MaxValue, ErrorMessageResourceType = typeof(ErrorMessages),
-        ErrorMessageResourceName = nameof(ErrorMessages.Range))]
+    [Range(1, int.MaxValue, ErrorMessageResourceType = typeof(ValidationMessages),
+        ErrorMessageResourceName = nameof(ValidationMessages.Range))]
     public int PageNumber { get; set; } = 1;
 
-    [Range(1, MaxPageSize, ErrorMessageResourceType = typeof(ErrorMessages),
-        ErrorMessageResourceName = nameof(ErrorMessages.Range))]
+    [Range(1, MaxPageSize, ErrorMessageResourceType = typeof(ValidationMessages),
+        ErrorMessageResourceName = nameof(ValidationMessages.Range))]
     public int PageSize { get; set; } = 10;
 
-    [StringLength(50, ErrorMessageResourceType = typeof(ErrorMessages),
-        ErrorMessageResourceName = nameof(ErrorMessages.MaxLength))]
+    [StringLength(50, ErrorMessageResourceType = typeof(ValidationMessages),
+        ErrorMessageResourceName = nameof(ValidationMessages.MaxLength))]
     public string? OrderBy { get; set; }
 
-    [RegularExpression("(?i)^(asc|desc)$", ErrorMessageResourceType = typeof(ErrorMessages),
-        ErrorMessageResourceName = nameof(ErrorMessages.SortDirection))]
+    [RegularExpression("(?i)^(asc|desc)$", ErrorMessageResourceType = typeof(ValidationMessages),
+        ErrorMessageResourceName = nameof(ValidationMessages.SortDirection))]
     public string? SortDir { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if ((PageNumber - 1L) * PageSize > int.MaxValue)
         {
-            yield return new ValidationResult(ErrorMessages.PageOffset, [nameof(PageNumber)]);
+            yield return new ValidationResult(ValidationMessages.PageOffset, [nameof(PageNumber)]);
         }
     }
 }

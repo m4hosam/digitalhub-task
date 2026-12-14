@@ -1,9 +1,11 @@
+using Core.Errors;
+
 namespace Core.Exceptions;
 
 public sealed class BusinessValidationException(
     string code,
     string? message = null,
-    Dictionary<string, string[]>? errors = null) : CustomException(code, message)
+    IReadOnlyDictionary<string, ErrorTranslation[]>? errors = null) : CustomException(code, message)
 {
-    public Dictionary<string, string[]>? Errors { get; } = errors;
+    public IReadOnlyDictionary<string, ErrorTranslation[]>? Errors { get; } = errors;
 }

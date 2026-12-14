@@ -65,7 +65,7 @@ A paged lookup returns its results and pagination metadata in `data`.
 }
 ```
 
-Failures keep their HTTP status and return `data: null` with an `error` object. Use `error.messageKey` for client-side handling and `error.traceId` to correlate the response with server logs. Validation errors can include `error.details`, a map of field names to message arrays.
+Failures keep their HTTP status and return `data: null` with an `error` object. Use `error.messageKey` for client-side handling and `error.traceId` to correlate the response with server logs.
 
 ```json
 {
@@ -79,9 +79,22 @@ Failures keep their HTTP status and return `data: null` with an `error` object. 
 }
 ```
 
+For validation failures, `error.details` maps each field name to an array of message pairs. For example, `GET /api/books?pageSize=101` returns this detail map.
+
+```json
+{
+  "PageSize": [
+    {
+      "messageEn": "Enter a value between 1 and 100.",
+      "messageAr": "أدخل قيمة بين 1 و100."
+    }
+  ]
+}
+```
+
 ## Add English and Arabic error translations
 
-Every error includes `messageEn` and `messageAr`. In Angular, bind whichever field matches the user's selected language. Both fields are available without setting `Accept-Language`. Validation `details` follow `Accept-Language` and default to English.
+Error summaries and field details include both languages in a single response. Angular can select `messageEn` or `messageAr` at either level without sending `Accept-Language`.
 
 1. Declare a stable key such as `public const string BookEditLocked = "book_edit_locked";`. [ErrorKeys.cs](Core/Errors/ErrorKeys.cs)
 2. Add both translations in one catalog entry. [ErrorMessages.cs](Core/Errors/ErrorMessages.cs)

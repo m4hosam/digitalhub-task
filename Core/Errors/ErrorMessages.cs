@@ -1,5 +1,5 @@
 using System.Collections.Frozen;
-using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace Core.Errors;
 
@@ -78,45 +78,32 @@ public static class ErrorMessages
                 "An upstream service did not respond in time.",
                 "لم تستجب خدمة خارجية خلال المهلة المحددة."),
 
-            [nameof(Required)] = new(
+            [nameof(ValidationMessages.Required)] = new(
                 "This field is required.",
                 "هذا الحقل مطلوب."),
-            [nameof(Range)] = new(
+            [nameof(ValidationMessages.Range)] = new(
                 "Enter a value between {1} and {2}.",
                 "أدخل قيمة بين {1} و{2}."),
-            [nameof(MaxLength)] = new(
+            [nameof(ValidationMessages.MaxLength)] = new(
                 "Enter no more than {1} characters.",
                 "أدخل {1} حرفًا بحد أقصى."),
-            [nameof(SortDirection)] = new(
+            [nameof(ValidationMessages.SortDirection)] = new(
                 "Use asc for ascending or desc for descending.",
                 "استخدم asc للفرز التصاعدي أو desc للفرز التنازلي."),
-            [nameof(PageOffset)] = new(
+            [nameof(ValidationMessages.PageOffset)] = new(
                 "The page offset is too large.",
                 "إزاحة الصفحة تتجاوز الحد المسموح به."),
-            [nameof(InvalidValue)] = new(
+            [nameof(ValidationMessages.InvalidValue)] = new(
                 "Enter a valid value.",
                 "أدخل قيمة صالحة."),
-            [nameof(RequestBodyRequired)] = new(
+            [nameof(ValidationMessages.RequestBodyRequired)] = new(
                 "Provide a request body.",
                 "أرسل محتوى الطلب."),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    public static string Required => Get(nameof(Required))!;
-    public static string Range => Get(nameof(Range))!;
-    public static string MaxLength => Get(nameof(MaxLength))!;
-    public static string SortDirection => Get(nameof(SortDirection))!;
-    public static string PageOffset => Get(nameof(PageOffset))!;
-    public static string InvalidValue => Get(nameof(InvalidValue))!;
-    public static string RequestBodyRequired => Get(nameof(RequestBodyRequired))!;
-
     public static ErrorTranslation? Find(string messageKey) => Translations.GetValueOrDefault(messageKey);
-
-    public static string? Get(string messageKey, CultureInfo? culture = null) =>
-        Find(messageKey)?.ForCulture(culture ?? CultureInfo.CurrentUICulture);
 }
 
-public sealed record ErrorTranslation(string MessageEn, string MessageAr)
-{
-    public string ForCulture(CultureInfo culture) =>
-        culture.TwoLetterISOLanguageName == "ar" ? MessageAr : MessageEn;
-}
+public sealed record ErrorTranslation(
+    [property: JsonPropertyName("messageEn")] string MessageEn,
+    [property: JsonPropertyName("messageAr")] string MessageAr);

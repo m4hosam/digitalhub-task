@@ -169,9 +169,10 @@ public abstract class GenericService<TEntity, TKey, TRead, TWrite, TFilter>(
 
         var errors = results
             .SelectMany(result => result.MemberNames.DefaultIfEmpty()
-                .Select(member => (Member: member ?? string.Empty, Message: result.ErrorMessage ?? ErrorMessages.InvalidValue)))
+                .Select(member => (Member: member ?? string.Empty,
+                    Translation: ValidationMessages.GetTranslations(result.ErrorMessage))))
             .GroupBy(error => error.Member)
-            .ToDictionary(group => group.Key, group => group.Select(error => error.Message).ToArray());
+            .ToDictionary(group => group.Key, group => group.Select(error => error.Translation).ToArray());
         throw new BusinessValidationException(ErrorKeys.ValidationFailed, errors: errors);
     }
 }

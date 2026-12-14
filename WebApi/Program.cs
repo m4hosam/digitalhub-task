@@ -1,7 +1,6 @@
 using Core.Auditing;
 using Core.Exceptions;
 using Infrastructure;
-using Microsoft.AspNetCore.Localization;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using Services.DependencyInjection;
@@ -63,14 +62,6 @@ builder.Services.AddInfrastructure(connectionString, builder.Environment.Content
 
 var app = builder.Build();
 
-var localization = new RequestLocalizationOptions
-{
-    RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()]
-}
-    .SetDefaultCulture("en")
-    .AddSupportedCultures("en")
-    .AddSupportedUICultures("en", "ar");
-app.UseRequestLocalization(localization);
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     ExceptionHandler = GlobalExceptionHandler.HandleAsync,

@@ -24,7 +24,7 @@ Configure `Cors:AllowedOrigins` for browser clients on a different origin. [Fron
 | `Core` | Entities, DTOs, filters, repository contracts, exceptions, and error translations | None |
 | `Infrastructure` | SQLite, EF Core mappings, repositories, auditing, and migrations | `Core` |
 | `Services` | Business rules, mapping, query filters and sorting, and feature services | `Core` |
-| `WebApi` | Controllers, request localization, dependency injection, and HTTP responses | `Core`, `Infrastructure`, `Services` |
+| `WebApi` | Controllers, dependency injection, and HTTP responses | `Core`, `Infrastructure`, `Services` |
 
 ### Add a feature
 
@@ -85,7 +85,7 @@ An unsupported sort field returns both languages with a single `messageKey`.
 }
 ```
 
-`error.details` is optional and maps field names to arrays of validation messages. Use `messageKey` for client-side translation or behavior and `traceId` to correlate a response with server logs.
+`error.details` is optional. Each field maps to an array of validation messages, each with `messageEn` and `messageAr`. For example, a page-size error exposes both strings at `error.details.PageSize[0]`. Use `messageKey` for client-side behavior and `traceId` to correlate a response with server logs.
 
 ### Where errors are formatted
 
@@ -94,7 +94,7 @@ An unsupported sort field returns both languages with a single `messageKey`.
 
 ## Add English and Arabic error translations
 
-The API returns `messageEn` and `messageAr` together so clients can switch languages locally. Field-level `details` follow `Accept-Language` and default to English. `Content-Language` identifies that selected language. [Localization setup](WebApi/Program.cs)
+The API returns `messageEn` and `messageAr` on both the error summary and each validation detail. Clients can switch languages locally. [Error response factory](WebApi/Responses/ApiErrorResponses.cs)
 
 ### Add a business error
 
@@ -126,15 +126,17 @@ You can exercise the current catalog with an invalid sort field.
 
 ```sh
 curl -i "http://localhost:5080/api/books?orderBy=unsupported"
-curl -i -H "Accept-Language: ar" "http://localhost:5080/api/books?orderBy=unsupported"
+curl -i "http://localhost:5080/api/books?pageSize=101"
 ```
 
 ### Add a field validation message
 
-For a validation attribute, add both templates in one catalog entry and expose the localized template through a public static string property on `ErrorMessages`. Use the property name as the catalog key. Set the attribute's `ErrorMessageResourceType` to `typeof(ErrorMessages)` and its `ErrorMessageResourceName` to the property name. Preserve format placeholders in both templates. [Validation catalog](Core/Errors/ErrorMessages.cs) · [Paging filters](Core/FilterParamsModels/PagingAndSortingParams.cs) · [Book write model](Core/Models/Books/BookWriteModel.cs)
+For a validation attribute, add both templates in one catalog entry and expose the message through a public static string property on `ValidationMessages`. Use the property name as the catalog key. Set the attribute's `ErrorMessageResourceType` to `typeof(ValidationMessages)` and its `ErrorMessageResourceName` to the property name. Preserve format placeholders in both templates. [Error catalog](Core/Errors/ErrorMessages.cs) · [Validation messages](Core/Errors/ValidationMessages.cs) · [Paging filters](Core/FilterParamsModels/PagingAndSortingParams.cs)
+
+Business rules that produce field-specific errors can pass an `IReadOnlyDictionary<string, ErrorTranslation[]>` to `BusinessValidationException`. The API uses the same field detail format for those errors. [BusinessValidationException](Core/Exceptions/BusinessValidationException.cs)
 
 ## Verify a feature
 
 - Build the solution and apply migrations against a fresh SQLite database.
 - Exercise create, read, list, update, and delete. Check paging, supported sort fields, and a stale update or delete.
-- Check the `{data, error}` response for success and failure. Verify that a new translation key returns both languages and that validation field messages follow the requested language.
+- Check the `{data, error}` response for success and failure. Verify that summaries and validation details contain both languages without an `Accept-Language` header.

@@ -17,7 +17,14 @@ The Development API listens at `https://localhost:7080` and applies SQLite migra
 
 ### Authentication
 
-Register and log in with a username and password. For optional Development seed accounts, set both `Auth:SeedUsers:AlicePassword` and `Auth:SeedUsers:BobPassword` in WebApi's .NET User Secrets before startup. Use 15–128 characters for each password. The resulting usernames are `demo.alice` and `demo.bob`.
+Register and log in with a username and password. On Development startup, the API creates these demo accounts in a fresh database. [Development settings](WebApi/appsettings.Development.json)
+
+| Username | Demo password |
+| --- | --- |
+| `demo.alice` | `Password123!Demo` |
+| `demo.bob` | `Password123!Demo` |
+
+If you previously seeded either account, sign in with its original password.
 
 Send the access token as `Authorization: Bearer <token>`. Send `X-DigitalHub-Auth: 1` with each auth POST. The API sets the refresh cookie on login and replaces it on refresh. For cross-origin browser calls to those endpoints and logout, enable credentials and use a same-site HTTPS origin.
 

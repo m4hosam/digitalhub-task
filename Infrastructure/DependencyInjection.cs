@@ -1,4 +1,5 @@
 using Infrastructure.Persistence.Data;
+using Infrastructure.Persistence.Queries;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         }
 
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(sqlite.ConnectionString));
+        services.AddScoped<RoomQueries>();
         return services;
     }
 }

@@ -11,18 +11,23 @@
 
 Use explicit controller actions for the assessment routes. Bind requests in the controller and delegate validation and booking operations to the service. Return DTOs to callers.
 
-For the room list, `PagingParams` validates `pageNumber` and `pageSize`. It defaults to page 1 and 10 rooms per page, with a maximum of 100 rooms per page. Order the EF Core query by a stable key before applying `Skip` and `Take`, then return the room DTOs and totals in `PaginatedResult<RoomDto>`. [Paging parameters](Core/FilterParamsModels/PagingParams.cs) · [Paged response](Core/SharedModels/Response/PaginatedResult.cs)
+For the room list, `PagingParams` validates `pageNumber` and `pageSize`. It defaults to page 1 and 10 rooms per page, with a maximum of 100 rooms per page. `RoomQueries` orders the EF Core query by ID before applying `Skip` and `Take`, then returns room DTOs and totals in `PaginatedResult<RoomDto>`. [Paging parameters](Core/FilterParamsModels/PagingParams.cs) · [Room query](Infrastructure/Persistence/Queries/RoomQueries.cs)
 
 ## Database migrations
 
-Add entity sets to `ApplicationDbContext` and put their `IEntityTypeConfiguration<T>` mappings under `Infrastructure/Persistence/Configuration`. Register the mappings in `OnModelCreating` with `ApplyConfigurationsFromAssembly`. [DbContext](Infrastructure/Persistence/Data/ApplicationDbContext.cs)
+Add entity sets to `ApplicationDbContext` and put their `IEntityTypeConfiguration<T>` mappings under `Infrastructure/Persistence/Configuration`. The context discovers those mappings in the Infrastructure assembly. [DbContext](Infrastructure/Persistence/Data/ApplicationDbContext.cs)
 
-Once the room and booking entities are mapped, generate and review the initial migration and model snapshot. Apply the migration to a fresh SQLite database.
+Development startup applies pending migrations. To apply existing migrations manually, run these commands from the repository root with the target database connection configured.
 
 ```sh
 dotnet tool restore
-dotnet ef migrations add InitialCreate --project Infrastructure --startup-project WebApi --output-dir Persistence/Migrations
 dotnet ef database update --project Infrastructure --startup-project WebApi
+```
+
+When the model changes, generate a migration and review it alongside the model snapshot.
+
+```sh
+dotnet ef migrations add MigrationName --project Infrastructure --startup-project WebApi --output-dir Persistence/Migrations
 ```
 
 ## API errors

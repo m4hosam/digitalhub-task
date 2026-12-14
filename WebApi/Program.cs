@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Core.Exceptions;
 using Infrastructure;
+using Infrastructure.Persistence.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using WebApi.Middlewares;
@@ -94,6 +96,10 @@ app.UseCors(FrontendCorsPolicy);
 
 if (app.Environment.IsDevelopment())
 {
+    await using var scope = app.Services.CreateAsyncScope();
+    var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await database.Database.MigrateAsync();
+
     app.MapOpenApi();
     app.UseSwaggerUI(options =>
     {

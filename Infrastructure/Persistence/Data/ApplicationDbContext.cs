@@ -1,6 +1,5 @@
 using Core.Auditing;
 using Core.Entities;
-using Core.Entities.Books;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -11,8 +10,6 @@ public sealed class ApplicationDbContext(
     TimeProvider timeProvider,
     ICurrentUser currentUser) : DbContext(options)
 {
-    public DbSet<Book> Books => Set<Book>();
-
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();

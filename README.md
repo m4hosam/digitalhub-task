@@ -1,6 +1,6 @@
 # DigitalHub .NET starter
 
-A four-project .NET 10 Web API with EF Core 10 and SQLite. The Books feature is a working example with no seed data.
+A four-project .NET 10 Web API starter with EF Core 10 and SQLite.
 
 ## Run locally
 
@@ -9,11 +9,10 @@ Install a [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then
 ```sh
 dotnet tool restore
 dotnet build
-dotnet ef database update --project Infrastructure --startup-project WebApi
 dotnet run --project WebApi
 ```
 
-The development API listens at `http://localhost:5080). Use [Swagger UI](http://localhost:5080/swagger) to explore and call the endpoints, or view the [OpenAPI document](http://localhost:5080/openapi/v1.json).
+The development API listens at `http://localhost:5080`. Use [Swagger UI](http://localhost:5080/swagger) to explore and call the endpoints, or view the [OpenAPI document](http://localhost:5080/openapi/v1.json).
 
 ### Frontend access
 
@@ -32,23 +31,6 @@ dotnet ef migrations add YourMigration --project Infrastructure --startup-projec
 dotnet ef database update --project Infrastructure --startup-project WebApi
 ```
 
-## Books API
-
-The sample endpoints are anonymous. Configure authentication and authorization before exposing a derived API publicly.
-
-| Method | Path | Behavior |
-| --- | --- | --- |
-| GET | `/api/books` | Filter by `title` or `author` with case-sensitive substring matching |
-| GET | `/api/books/lookup` | Return the paged ID and title projection |
-| GET | `/api/books/{id}` | Read one book |
-| POST | `/api/books` | Create a book and return `201 Created` with its URL |
-| PUT | `/api/books/{id}?version=<version>` | Replace the editable fields |
-| DELETE | `/api/books/{id}?version=<version>` | Delete the record and return `200 OK` |
-
-Send `{"title":"Dune","author":"Frank Herbert"}` as JSON when creating or updating a book. Use the latest `data.version` on updates and deletes. Stale versions return `409 Conflict` with `error.messageKey` set to `stale_version`.
-
-List and lookup accept `pageNumber`, `pageSize`, `orderBy` (`id`, `title`, or `author`), and `sortDir` (`asc` or `desc`). The defaults are page 1, 10 items, and ascending ID. Page size is capped at 100.
-
 ## Response format
 
 Every JSON API response includes both `data` and `error`. Successful responses set `error` to `null`. A successful delete returns `200 OK` with `{"data":null,"error":null}`.
@@ -58,7 +40,7 @@ A paged lookup returns its results and pagination metadata in `data`.
 ```json
 {
   "data": {
-    "list": [{ "id": 1, "title": "Dune" }],
+    "list": [{ "id": 1, "name": "Example" }],
     "paginationInfo": { "currentPage": 1, "pageSize": 10, "totalPages": 1, "totalItems": 1 }
   },
   "error": null
@@ -79,7 +61,7 @@ Failures keep their HTTP status and return `data: null` with an `error` object. 
 }
 ```
 
-For validation failures, `error.details` maps each field name to an array of message pairs. For example, `GET /api/books?pageSize=101` returns this detail map.
+For validation failures, `error.details` maps each field name to an array of message pairs. A page size of 101 produces the following detail map for an endpoint that uses the shared paging model.
 
 ```json
 {
@@ -96,22 +78,16 @@ For validation failures, `error.details` maps each field name to an array of mes
 
 Error summaries and field details include both languages in a single response. Angular can select `messageEn` or `messageAr` at either level without sending `Accept-Language`.
 
-1. Declare a stable key such as `public const string BookEditLocked = "book_edit_locked";`. [ErrorKeys.cs](Core/Errors/ErrorKeys.cs)
+1. Declare a stable key such as `public const string RecordEditLocked = "record_edit_locked";`. [ErrorKeys.cs](Core/Errors/ErrorKeys.cs)
 2. Add both translations in one catalog entry. [ErrorMessages.cs](Core/Errors/ErrorMessages.cs)
 
    ```csharp
-   [ErrorKeys.BookEditLocked] = new(
-       MessageEn: "This book is locked for editing.",
-       MessageAr: "هذا الكتاب مقفل ولا يمكن تعديله."),
+   [ErrorKeys.RecordEditLocked] = new(
+       MessageEn: "This record is locked for editing.",
+       MessageAr: "هذا السجل مقفل ولا يمكن تعديله."),
    ```
 
-3. Throw the appropriate exception with the key, for example `new ConflictException(ErrorKeys.BookEditLocked)`. Verify that a single error response includes the key and both translations.
-
-Try it with an existing error.
-
-```sh
-curl -i "http://localhost:5080/api/books?orderBy=unsupported"
-```
+3. Throw the appropriate exception with the key, for example `new ConflictException(ErrorKeys.RecordEditLocked)`. Verify that a single error response includes the key and both translations.
 
 For field validation messages, see the [translation guide](General-Structure.md#add-english-and-arabic-error-translations).
 

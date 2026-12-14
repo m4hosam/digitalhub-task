@@ -1,10 +1,7 @@
-using Core.Repositories;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Repository;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Infrastructure;
 
@@ -22,9 +19,7 @@ public static class DependencyInjection
             sqlite.DataSource = Path.GetFullPath(sqlite.DataSource, contentRoot);
         }
 
-        services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(sqlite.ConnectionString));
-        services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
         return services;
     }
 }

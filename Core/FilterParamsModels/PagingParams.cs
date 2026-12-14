@@ -3,7 +3,7 @@ using Core.Errors;
 
 namespace Core.FilterParamsModels;
 
-public class PagingAndSortingParams : IValidatableObject
+public sealed class PagingParams : IValidatableObject
 {
     public const int MaxPageSize = 100;
 
@@ -14,14 +14,6 @@ public class PagingAndSortingParams : IValidatableObject
     [Range(1, MaxPageSize, ErrorMessageResourceType = typeof(ValidationMessages),
         ErrorMessageResourceName = nameof(ValidationMessages.Range))]
     public int PageSize { get; set; } = 10;
-
-    [StringLength(50, ErrorMessageResourceType = typeof(ValidationMessages),
-        ErrorMessageResourceName = nameof(ValidationMessages.MaxLength))]
-    public string? OrderBy { get; set; }
-
-    [RegularExpression("(?i)^(asc|desc)$", ErrorMessageResourceType = typeof(ValidationMessages),
-        ErrorMessageResourceName = nameof(ValidationMessages.SortDirection))]
-    public string? SortDir { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

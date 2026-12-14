@@ -2,13 +2,10 @@ using System.ComponentModel.DataAnnotations;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using Core.Auditing;
 using Core.Exceptions;
 using Infrastructure;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
-using Services.DependencyInjection;
-using WebApi.Auditing;
 using WebApi.Middlewares;
 using WebApi.Responses;
 
@@ -73,9 +70,6 @@ builder.Services.AddOpenApi(options => options.AddOperationTransformer((operatio
 
     return Task.CompletedTask;
 }));
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
-builder.Services.AddApplicationServices();
 
 var connectionString = builder.Configuration.GetConnectionString("AppDb");
 if (string.IsNullOrWhiteSpace(connectionString))

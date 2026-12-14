@@ -1,71 +1,13 @@
-using Core.Auditing;
-using Core.Entities;
-using Core.Entities.Books;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Infrastructure.Persistence.Data;
 
-public sealed class ApplicationDbContext(
-    DbContextOptions<ApplicationDbContext> options,
-    TimeProvider timeProvider,
-    ICurrentUser currentUser) : DbContext(options)
+public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
-    public DbSet<Book> Books => Set<Book>();
-
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
-    }
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
-    }
-
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        StampAuditedEntities();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        StampAuditedEntities();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
-
-    private void StampAuditedEntities()
-    {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var userId = currentUser.Id;
-
-        foreach (var entry in ChangeTracker.Entries<IAuditedEntity>())
-        {
-            if (entry.State == EntityState.Added)
-            {
-                entry.Entity.CreatedAtUtc = now;
-                entry.Entity.CreatedBy = userId;
-                entry.Entity.UpdatedAtUtc = null;
-                entry.Entity.UpdatedBy = null;
-            }
-            else if (entry.State == EntityState.Modified)
-            {
-                entry.Property(entity => entity.CreatedAtUtc).IsModified = false;
-                entry.Property(entity => entity.CreatedBy).IsModified = false;
-                entry.Entity.UpdatedAtUtc = now;
-                entry.Entity.UpdatedBy = userId;
-            }
-            else
-            {
-                continue;
-            }
-
-            entry.Entity.Version = Guid.NewGuid();
-        }
     }
 
     private sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(

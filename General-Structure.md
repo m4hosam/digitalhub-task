@@ -71,14 +71,15 @@ A paged Books lookup returns the list and its pagination metadata.
 }
 ```
 
-An Arabic error for an unsupported sort field uses the same `messageKey` as its English equivalent.
+An unsupported sort field returns both languages with a single `messageKey`.
 
 ```json
 {
   "data": null,
   "error": {
     "messageKey": "invalid_sort_field",
-    "message": "حقل الفرز المطلوب غير مدعوم.",
+    "messageEn": "The requested sort field is not supported.",
+    "messageAr": "حقل الفرز المطلوب غير مدعوم.",
     "traceId": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-00"
   }
 }
@@ -93,7 +94,7 @@ An Arabic error for an unsupported sort field uses the same `messageKey` as its 
 
 ## Add English and Arabic error translations
 
-The API selects the error language using `Accept-Language`. Use `en` for English or `ar` for Arabic. English is the default when the header is absent or has no supported match. Error responses identify the selected language in `Content-Language`. [Localization setup](WebApi/Program.cs)
+The API returns `messageEn` and `messageAr` together so clients can switch languages locally. Field-level `details` follow `Accept-Language` and default to English. `Content-Language` identifies that selected language. [Localization setup](WebApi/Program.cs)
 
 ### Add a business error
 
@@ -105,45 +106,35 @@ For example, a feature with a rule that prevents editing locked books can use a 
    public const string BookEditLocked = "book_edit_locked";
    ```
 
-2. Add the English message to [ErrorMessages.resx](Core/Errors/ErrorMessages.resx).
+2. Add one entry with both language strings to the catalog. [ErrorMessages.cs](Core/Errors/ErrorMessages.cs)
 
-   ```xml
-   <data name="book_edit_locked" xml:space="preserve">
-     <value>This book is locked for editing.</value>
-   </data>
+   ```csharp
+   [ErrorKeys.BookEditLocked] = new(
+       MessageEn: "This book is locked for editing.",
+       MessageAr: "هذا الكتاب مقفل ولا يمكن تعديله."),
    ```
 
-3. Add the Arabic message under the same resource name in [ErrorMessages.ar.resx](Core/Errors/ErrorMessages.ar.resx).
-
-   ```xml
-   <data name="book_edit_locked" xml:space="preserve">
-     <value>هذا الكتاب مقفل ولا يمكن تعديله.</value>
-   </data>
-   ```
-
-4. Throw the appropriate exception when the rule fails. The HTTP handler resolves the key in the request language.
+3. Throw the appropriate exception when the rule fails. The HTTP handler looks up both translations by key.
 
    ```csharp
    throw new ConflictException(ErrorKeys.BookEditLocked);
    ```
 
-5. Call the same endpoint with `Accept-Language: en` and `Accept-Language: ar`. Check that both responses have the same status and `messageKey`, and that the message and `Content-Language` match the request language.
+4. Call the endpoint and check the status, `messageKey`, `messageEn`, and `messageAr` in the same response.
 
 You can exercise the current catalog with an invalid sort field.
 
 ```sh
-curl -i -H "Accept-Language: en" "http://localhost:5080/api/books?orderBy=unsupported"
+curl -i "http://localhost:5080/api/books?orderBy=unsupported"
 curl -i -H "Accept-Language: ar" "http://localhost:5080/api/books?orderBy=unsupported"
 ```
 
 ### Add a field validation message
 
-For a validation attribute, add the same resource name to both catalogs and expose it as a public static string property on `ErrorMessages`. Set the attribute's `ErrorMessageResourceType` to `typeof(ErrorMessages)` and its `ErrorMessageResourceName` to the property name. Preserve the attribute's format placeholders in each language. The paging and Books DTOs show how to localize range, length, and required-field messages. [Validation resources](Core/Errors/ErrorMessages.cs) · [Paging filters](Core/FilterParamsModels/PagingAndSortingParams.cs) · [Book write model](Core/Models/Books/BookWriteModel.cs)
-
-For another language, add `ErrorMessages.<culture>.resx` in `Core/Errors/` using the same keys and register the culture in `AddSupportedUICultures` in `WebApi/Program.cs`.
+For a validation attribute, add both templates in one catalog entry and expose the localized template through a public static string property on `ErrorMessages`. Use the property name as the catalog key. Set the attribute's `ErrorMessageResourceType` to `typeof(ErrorMessages)` and its `ErrorMessageResourceName` to the property name. Preserve format placeholders in both templates. [Validation catalog](Core/Errors/ErrorMessages.cs) · [Paging filters](Core/FilterParamsModels/PagingAndSortingParams.cs) · [Book write model](Core/Models/Books/BookWriteModel.cs)
 
 ## Verify a feature
 
 - Build the solution and apply migrations against a fresh SQLite database.
 - Exercise create, read, list, update, and delete. Check paging, supported sort fields, and a stale update or delete.
-- Check the `{data, error}` response for success and failure. Verify that a new translation key has entries in both catalogs and that validation field messages work in English and Arabic.
+- Check the `{data, error}` response for success and failure. Verify that a new translation key returns both languages and that validation field messages follow the requested language.

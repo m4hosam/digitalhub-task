@@ -52,12 +52,14 @@ internal static class ApiErrorResponses
     {
         var defaultKey = GetStatusMessageKey(status);
         var key = messageKey ?? defaultKey;
-        var message = ErrorMessages.Get(key) ?? ErrorMessages.Get(defaultKey)!;
+        var translation = ErrorMessages.Find(key) ?? ErrorMessages.Find(defaultKey)!;
 
         context.Response.Headers.ContentLanguage = CultureInfo.CurrentUICulture.Name;
         context.Response.Headers.AppendCommaSeparatedValues(HeaderNames.Vary, HeaderNames.AcceptLanguage);
 
-        return ApiResponse.Fail(new ErrorInfo(key, message, Activity.Current?.Id ?? context.TraceIdentifier, details));
+        return ApiResponse.Fail(new ErrorInfo(
+            key, translation.MessageEn, translation.MessageAr,
+            Activity.Current?.Id ?? context.TraceIdentifier, details));
     }
 
     private static string GetStatusMessageKey(int status) => status switch

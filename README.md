@@ -72,7 +72,8 @@ Failures keep their HTTP status and return `data: null` with an `error` object. 
   "data": null,
   "error": {
     "messageKey": "record_not_found",
-    "message": "The requested record was not found.",
+    "messageEn": "The requested record was not found.",
+    "messageAr": "لم يتم العثور على السجل المطلوب.",
     "traceId": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-00"
   }
 }
@@ -80,28 +81,26 @@ Failures keep their HTTP status and return `data: null` with an `error` object. 
 
 ## Add English and Arabic error translations
 
-Send `Accept-Language: en` for English or `Accept-Language: ar` for Arabic. English is the default when no supported language is requested. The error response identifies the selected language in `Content-Language`.
+Every error includes `messageEn` and `messageAr`. In Angular, bind whichever field matches the user's selected language. Both fields are available without setting `Accept-Language`. Validation `details` follow `Accept-Language` and default to English.
 
 1. Declare a stable key such as `public const string BookEditLocked = "book_edit_locked";`. [ErrorKeys.cs](Core/Errors/ErrorKeys.cs)
-2. Add the English resource entry. [ErrorMessages.resx](Core/Errors/ErrorMessages.resx)
+2. Add both translations in one catalog entry. [ErrorMessages.cs](Core/Errors/ErrorMessages.cs)
 
-   ```xml
-   <data name="book_edit_locked" xml:space="preserve">
-     <value>This book is locked for editing.</value>
-   </data>
+   ```csharp
+   [ErrorKeys.BookEditLocked] = new(
+       MessageEn: "This book is locked for editing.",
+       MessageAr: "هذا الكتاب مقفل ولا يمكن تعديله."),
    ```
 
-3. Add the Arabic entry with the same resource name and the value `هذا الكتاب مقفل ولا يمكن تعديله.`. [ErrorMessages.ar.resx](Core/Errors/ErrorMessages.ar.resx)
-4. Throw the appropriate exception with the key, for example `new ConflictException(ErrorKeys.BookEditLocked)`. Verify that both languages return the same HTTP status and `messageKey` with translated text.
+3. Throw the appropriate exception with the key, for example `new ConflictException(ErrorKeys.BookEditLocked)`. Verify that a single error response includes the key and both translations.
 
-Try both languages with an existing error.
+Try it with an existing error.
 
 ```sh
-curl -i -H "Accept-Language: en" "http://localhost:5080/api/books?orderBy=unsupported"
-curl -i -H "Accept-Language: ar" "http://localhost:5080/api/books?orderBy=unsupported"
+curl -i "http://localhost:5080/api/books?orderBy=unsupported"
 ```
 
-For field validation and additional languages, see the [translation guide](General-Structure.md#add-english-and-arabic-error-translations).
+For field validation messages, see the [translation guide](General-Structure.md#add-english-and-arabic-error-translations).
 
 ## Extend the starter
 

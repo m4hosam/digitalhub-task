@@ -13,7 +13,9 @@ dotnet ef database update --project Infrastructure --startup-project WebApi
 dotnet run --project WebApi
 ```
 
-The development profile serves the API at `http://localhost:5080` and the OpenAPI document at `/openapi/v1.json`. The default database is `WebApi/digitalhub.db`. Override `ConnectionStrings:AppDb` with the `ConnectionStrings__AppDb` environment variable. Ordinary relative database paths resolve from the API content root. The Books endpoints are anonymous in the starter.
+The development profile serves the API at `http://localhost:5080`, Swagger UI at `/swagger`, and the OpenAPI document at `/openapi/v1.json`. The default database is `WebApi/digitalhub.db`. Override `ConnectionStrings:AppDb` with the `ConnectionStrings__AppDb` environment variable. Ordinary relative database paths resolve from the API content root. The Books endpoints are anonymous in the starter.
+
+Configure `Cors:AllowedOrigins` for browser clients on a different origin. [Frontend access](README.md#frontend-access)
 
 ## Project structure
 

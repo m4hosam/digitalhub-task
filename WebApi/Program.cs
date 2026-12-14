@@ -2,12 +2,22 @@ using Core.Auditing;
 using Core.Exceptions;
 using Infrastructure;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.Net.Http.Headers;
 using Services.DependencyInjection;
 using WebApi.Auditing;
 using WebApi.Middlewares;
 using WebApi.Responses;
 
 var builder = WebApplication.CreateBuilder(args);
+
+const string FrontendCorsPolicy = "Frontend";
+var frontendOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+    options.AddPolicy(FrontendCorsPolicy, policy => policy
+        .WithOrigins(frontendOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .WithExposedHeaders(HeaderNames.Location)));
 
 builder.Services.AddControllers(ApiErrorResponses.ConfigureModelBinding)
     .AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false)
@@ -47,10 +57,17 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         not (ExternalServiceException or ServiceUnavailableException)
 });
 app.UseStatusCodePages(context => ApiErrorResponses.WriteAsync(context.HttpContext));
+app.UseRouting();
+app.UseCors(FrontendCorsPolicy);
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.DocumentTitle = "DigitalHub API";
+        options.SwaggerEndpoint("../openapi/v1.json", "DigitalHub API v1");
+    });
 }
 
 app.MapControllers();

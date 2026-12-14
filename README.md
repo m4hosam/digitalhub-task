@@ -13,7 +13,13 @@ dotnet ef database update --project Infrastructure --startup-project WebApi
 dotnet run --project WebApi
 ```
 
-The development API listens at `http://localhost:5080`. View its [OpenAPI document](http://localhost:5080/openapi/v1.json).
+The development API listens at `http://localhost:5080). Use [Swagger UI](http://localhost:5080/swagger) to explore and call the endpoints, or view the [OpenAPI document](http://localhost:5080/openapi/v1.json).
+
+### Frontend access
+
+Development allows browser requests from `http://localhost` and `http://127.0.0.1` on ports `3000`, `4200`, and `5173`. Edit `Cors:AllowedOrigins` if your frontend uses a different origin. Use the exact scheme, host, and port without a trailing slash. [Development settings](WebApi/appsettings.Development.json)
+
+For deployments outside Development, the allowlist is empty by default. Set `Cors__AllowedOrigins__0` to your frontend origin, for example `https://app.example.com`. Use `Cors__AllowedOrigins__1` for a second origin.
 
 ### SQLite configuration and migrations
 

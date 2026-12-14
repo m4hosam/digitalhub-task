@@ -1,23 +1,51 @@
-# DigitalHub booking API
+# DigitalHub Rooms
 
-A .NET 10 Web API for meeting room schedules and bookings, backed by EF Core and SQLite.
+An Angular and PrimeNG app for finding and booking DigitalHub meeting rooms. The .NET 10 API stores accounts, sessions, rooms, and bookings in SQLite.
 
 ## Run locally
 
-Install a [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run these commands from the repository root.
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and Node.js 22 (22.12 or later) or 24 LTS. The frontend uses Angular 21 and PrimeNG 21. [Angular version compatibility](https://angular.dev/reference/versions) · [PrimeNG 21](https://primeng.dev/migration/v21)
+
+Start the API in one terminal from the repository root.
 
 ```sh
+cd backend
 dotnet dev-certs https --trust
-dotnet tool restore
-dotnet build
 dotnet run --project WebApi
 ```
 
 The Development API listens at `https://localhost:7080` and applies SQLite migrations on startup. Explore the [Swagger UI](https://localhost:7080/swagger) or view the [OpenAPI document](https://localhost:7080/openapi/v1.json).
 
+Start the frontend in a second terminal from the repository root. Reusing the trusted development certificate gives both servers HTTPS for the session cookies.
+
+```sh
+cd frontend
+npm ci
+mkdir .ssl
+dotnet dev-certs https --export-path .ssl/localhost.pem --format PEM --no-password
+npm start -- --ssl-cert .ssl/localhost.pem --ssl-key .ssl/localhost.key
+```
+
+Open [DigitalHub Rooms](https://localhost:4200). Click **Demo Alice** or **Demo Bob** to fill the sign-in fields and sign in immediately, or enter credentials manually. Choose a room, pick a date, and select **New booking**. The schedule shows **Cancel** for bookings created by the signed-in user.
+
+### Frontend structure and checks
+
+- `frontend/src/app/core` holds the API envelope, error and session interceptors, authentication guard, and workspace layout.
+- `frontend/src/app/shared` holds common loading, error, and confirmation components.
+- `frontend/src/app/features` holds the lazy-loaded sign-in page, room directory at `/rooms`, and schedule and booking form at `/rooms/:id/schedule`. The selected Cairo date can be shared through the `date` query parameter in `yyyy-MM-dd` format.
+- `frontend/src/environments` holds the API base URL and development demo-account setting.
+
+Run `npm test -- --watch=false` and `npm run build` from `frontend`. The unit tests cover Cairo daylight-saving conversion and booking time boundaries. Run `dotnet test DigitalHub.slnx` from `backend` for the API integration tests.
+
+### Assumptions and future work
+
+- The office uses Cairo time. The booking form shows the current account in **Booked by**, and the API assigns ownership. The server makes the final overlap check and returns a conflict if another employee takes the slot.
+- The Angular development server proxies `/api` to the local HTTPS API. For production, serve `frontend/dist/digitalhub-frontend/browser` over HTTPS, route `/api` to the backend, and serve `index.html` for Angular routes. The production build hides the one-click demo accounts.
+- A cross-room availability search and automated browser regression tests would be useful additions.
+
 ### Authentication
 
-Register and log in with a username and password. On Development startup, the API creates these demo accounts in a fresh database. [Development settings](WebApi/appsettings.Development.json)
+Register and log in with a username and password. On Development startup, the API creates these demo accounts in a fresh database. [Development settings](backend/WebApi/appsettings.Development.json)
 
 | Username | Demo password |
 | --- | --- |
@@ -58,21 +86,20 @@ The API uses Cairo time to enforce the same-day 08:00–20:00 booking window, in
 
 Invalid requests return `400`, overlap conflicts return `409`, and missing rooms or bookings return `404`. Trying to cancel another user's booking returns `403`. The error object provides a message in English and Arabic.
 
-Run the backend tests with `dotnet test DigitalHub.slnx`.
-
 ### Frontend access
 
-Development allows browser requests from `https://localhost` on ports `3000`, `4200`, and `5173`. Edit `Cors:AllowedOrigins` if your frontend uses a different HTTPS origin. Use the exact scheme, host, and port without a trailing slash. [Development settings](WebApi/appsettings.Development.json)
+Development allows browser requests from `https://localhost` on ports `3000`, `4200`, and `5173`. Edit `Cors:AllowedOrigins` if your frontend uses a different HTTPS origin. Use the exact scheme, host, and port without a trailing slash. [Development settings](backend/WebApi/appsettings.Development.json)
 
 For deployments outside Development, the allowlist is empty by default. Set `Cors__AllowedOrigins__0` to your frontend origin, for example `https://app.example.com`. Use `Cors__AllowedOrigins__1` for a second origin.
 
 ### SQLite configuration and migrations
 
-The default connection string in [WebApi/appsettings.json](WebApi/appsettings.json) creates `WebApi/digitalhub.db` when you apply the migrations. Set `ConnectionStrings__AppDb` to use another SQLite database. Ordinary relative database paths resolve from the API content root.
+The default connection string creates `backend/WebApi/digitalhub.db` when you apply the migrations. Set `ConnectionStrings__AppDb` to use another SQLite database. Ordinary relative database paths resolve from the API content root. [API settings](backend/WebApi/appsettings.json)
 
-After changing the data model, generate a migration, review the generated migration and snapshot, and apply it.
+After changing the data model, run the following from `backend`. Review the generated migration and snapshot before applying it.
 
 ```sh
+dotnet tool restore
 dotnet ef migrations add YourMigration --project Infrastructure --startup-project WebApi --output-dir Persistence/Migrations
 dotnet ef database update --project Infrastructure --startup-project WebApi
 ```
@@ -135,7 +162,7 @@ Error summaries and field details include both languages in a single response. A
 
 3. Throw the appropriate exception with the key, for example `new ConflictException(ErrorKeys.RecordEditLocked)`. Verify that a single error response includes the key and both translations.
 
-For field validation messages, see the [translation guide](General-Structure.md#add-english-and-arabic-error-translations).
+For field validation messages, see the [translation guide](backend/General-Structure.md#add-english-and-arabic-error-translations).
 
 ## Extend the starter
 
@@ -144,4 +171,4 @@ For field validation messages, see the [translation guide](General-Structure.md#
 - **Infrastructure** owns EF Core mappings, SQLite, auditing, and migrations. Add a `DbSet` and an `IEntityTypeConfiguration<T>` per feature. Use plain table names and configure foreign keys and delete behavior in the entity mapping. The context writes UTC audit times and a new version for each persisted change. Audit actor IDs come from the authenticated principal when available.
 - **WebApi** composes the projects, binds HTTP requests, and maps errors. A concrete controller sets its route and uses the same key type throughout the controller and service.
 
-See [General-Structure.md](General-Structure.md) for the full project layout and feature development workflow.
+See the [backend guide](backend/General-Structure.md) for the full project layout and feature development workflow.

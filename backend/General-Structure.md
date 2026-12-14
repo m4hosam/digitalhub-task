@@ -4,7 +4,7 @@ DigitalHub is a four-project ASP.NET Core Web API using EF Core 10 and SQLite.
 
 ## Run locally
 
-From the repository root, use the .NET 10 SDK to restore the local EF Core tool, build the solution, and start the API.
+From the `backend` directory, use the .NET 10 SDK to restore the local EF Core tool, build the solution, and start the API.
 
 ```sh
 dotnet dev-certs https --trust
@@ -15,7 +15,7 @@ dotnet run --project WebApi
 
 The development profile serves the API at `https://localhost:7080`, Swagger UI at `/swagger`, and the OpenAPI document at `/openapi/v1.json`. Development startup applies migrations to the default database at `WebApi/digitalhub.db`. Override `ConnectionStrings:AppDb` with the `ConnectionStrings__AppDb` environment variable. Ordinary relative database paths resolve from the API content root.
 
-Configure `Cors:AllowedOrigins` for browser clients on a different origin. [Frontend access](README.md#frontend-access)
+Configure `Cors:AllowedOrigins` for browser clients on a different origin. [Frontend access](../README.md#frontend-access)
 
 ## Project structure
 

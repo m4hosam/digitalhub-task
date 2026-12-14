@@ -1,6 +1,6 @@
-# DigitalHub .NET starter
+# DigitalHub booking API
 
-A four-project .NET 10 Web API starter with EF Core 10 and SQLite.
+A .NET 10 Web API for meeting room schedules and bookings, backed by EF Core and SQLite.
 
 ## Run locally
 
@@ -30,7 +30,35 @@ Login returns the user profile and sets a secure, HttpOnly cookie linked to a SQ
 
 Before registration, login, or any other API write, get `data.csrfToken` from `GET /api/auth/csrf` and send it as the `X-XSRF-TOKEN` header. Fetch a fresh CSRF token after login or logout. For cross-origin Angular calls, use `withCredentials: true` and a configured same-site HTTPS origin so the browser sends both cookies.
 
-When upgrading an existing database, apply the new migration and sign in again. The migration preserves user accounts.
+When upgrading from the original authentication schema, apply the migrations and sign in again. The cookie-session migration preserves user accounts.
+
+### Rooms and bookings
+
+The rooms migration seeds Atlas, Cedar, Nile, Lotus, and Horizon. All room and booking endpoints require a signed-in session. Send the session-bound CSRF token on `POST` and `DELETE`.
+
+| Endpoint | Result |
+| --- | --- |
+| `GET /api/rooms` | List the five rooms with their ID, name, capacity, and floor. |
+| `GET /api/rooms/{id}/bookings?date=yyyy-MM-dd` | List a room's bookings for the given Cairo date in start-time order. |
+| `POST /api/bookings` | Create a booking and return it with `201 Created`. |
+| `DELETE /api/bookings/{id}` | Cancel a booking you created and return `200 OK` with null data. |
+
+To create a booking, submit a room ID, a title of up to 200 characters, and ISO 8601 timestamps with `Z` or a numeric UTC offset. Use a future date when trying this example.
+
+```json
+{
+  "roomId": 1,
+  "title": "Sprint planning",
+  "startTime": "2027-06-01T09:00:00+03:00",
+  "endTime": "2027-06-01T10:00:00+03:00"
+}
+```
+
+The API uses Cairo time to enforce the same-day 08:00–20:00 booking window, including daylight saving time. Bookings can last up to four hours, and one booking may start when another ends. Booking responses use UTC for `startTime`, `endTime`, and `createdAt`. The API derives `bookedBy` from the creator's account and sets `canCancel` for that user.
+
+Invalid requests return `400`, overlap conflicts return `409`, and missing rooms or bookings return `404`. Trying to cancel another user's booking returns `403`. The error object provides a message in English and Arabic.
+
+Run the backend tests with `dotnet test DigitalHub.slnx`.
 
 ### Frontend access
 

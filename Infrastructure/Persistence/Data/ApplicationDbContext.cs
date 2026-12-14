@@ -1,5 +1,6 @@
 using Core.Auditing;
 using Core.Entities;
+using Core.Entities.Bookings;
 using Infrastructure.Authentication;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,8 @@ public sealed class ApplicationDbContext(
     TimeProvider timeProvider,
     ICurrentUser currentUser) : IdentityUserContext<ApplicationUser>(options)
 {
+    internal DbSet<Room> Rooms => Set<Room>();
+    internal DbSet<Booking> Bookings => Set<Booking>();
     internal DbSet<LoginSession> LoginSessions => Set<LoginSession>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

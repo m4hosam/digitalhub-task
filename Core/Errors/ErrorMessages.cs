@@ -68,6 +68,33 @@ public static class ErrorMessages
             [ErrorKeys.Conflict] = new(
                 "The request conflicts with the current state of the resource.",
                 "يتعارض الطلب مع الحالة الحالية للمورد."),
+            [ErrorKeys.RoomNotFound] = new(
+                "The requested room was not found.",
+                "لم يتم العثور على الغرفة المطلوبة."),
+            [ErrorKeys.BookingNotFound] = new(
+                "The requested booking was not found.",
+                "لم يتم العثور على الحجز المطلوب."),
+            [ErrorKeys.BookingCancellationForbidden] = new(
+                "Only the person who created this booking can cancel it.",
+                "يمكن لمن أنشأ هذا الحجز فقط إلغاؤه."),
+            [ErrorKeys.BookingDateInvalid] = new(
+                "Enter a valid date in yyyy-MM-dd format.",
+                "أدخل تاريخًا صالحًا بالصيغة yyyy-MM-dd."),
+            [ErrorKeys.BookingEndBeforeStart] = new(
+                "The end time must be after the start time.",
+                "يجب أن يكون وقت الانتهاء بعد وقت البدء."),
+            [ErrorKeys.BookingInPast] = new(
+                "The start time cannot be in the past.",
+                "لا يمكن أن يكون وقت البدء في الماضي."),
+            [ErrorKeys.BookingWorkingHours] = new(
+                "Bookings must start and end on the same day between 08:00 and 20:00 Cairo time.",
+                "يجب أن يبدأ الحجز وينتهي في اليوم نفسه بين الساعة 08:00 والساعة 20:00 بتوقيت القاهرة."),
+            [ErrorKeys.BookingTooLong] = new(
+                "A booking can last up to four hours.",
+                "الحد الأقصى لمدة الحجز أربع ساعات."),
+            [ErrorKeys.BookingOverlap] = new(
+                "This room already has a booking that overlaps the requested time.",
+                "يوجد حجز لهذه الغرفة يتداخل مع الوقت المطلوب."),
             [ErrorKeys.PayloadTooLarge] = new(
                 "The request body is too large.",
                 "حجم محتوى الطلب أكبر من الحد المسموح به."),

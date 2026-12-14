@@ -22,6 +22,15 @@ public static class ErrorKeys
     public const string NotAcceptable = "not_acceptable";
     public const string RequestTimeout = "request_timeout";
     public const string Conflict = "conflict";
+    public const string RoomNotFound = "room_not_found";
+    public const string BookingNotFound = "booking_not_found";
+    public const string BookingCancellationForbidden = "booking_cancellation_forbidden";
+    public const string BookingDateInvalid = "booking_date_invalid";
+    public const string BookingEndBeforeStart = "booking_end_before_start";
+    public const string BookingInPast = "booking_in_past";
+    public const string BookingWorkingHours = "booking_working_hours";
+    public const string BookingTooLong = "booking_too_long";
+    public const string BookingOverlap = "booking_overlap";
     public const string PayloadTooLarge = "payload_too_large";
     public const string UnsupportedMediaType = "unsupported_media_type";
     public const string TooManyRequests = "too_many_requests";

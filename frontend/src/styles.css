@@ -1,0 +1,38 @@
+@import '@fontsource-variable/manrope';
+@import 'primeicons/primeicons.css';
+
+:root {
+  color-scheme: light;
+  font-family: 'Manrope Variable', system-ui, sans-serif;
+  color: #182c24;
+  background: #f6f7f3;
+  font-synthesis: none;
+  --canvas: #f6f7f3;
+  --surface: #fff;
+  --ink: #182c24;
+  --muted: #54675d;
+  --line: #dce5de;
+  --green: #1d5947;
+  --mist: #e7f1e9;
+  --radius: 1rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+button, input { font: inherit; }
+a { color: var(--green); }
+:where(a, button):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+h1, h2, h3 { font-weight: 800; }
+.page-width { width: min(72rem, calc(100% - clamp(2rem, 8vw, 6rem))); margin-inline: auto; }
+.field { display: grid; gap: 0.36rem; min-width: 0; }
+.field label { font-weight: 750; font-size: 0.87rem; }
+.field input { width: 100%; min-width: 0; min-height: 2.8rem; }
+.field-error { color: #a12a2a; font-size: 0.8rem; }
+.field-hint { color: var(--muted); font-size: 0.79rem; line-height: 1.5; }
+.field input[readonly] { color: var(--muted); }
+.skip-link { position: fixed; z-index: 2000; top: 0.5rem; left: 0.5rem; padding: 0.65rem; border-radius: 0.4rem; background: var(--surface); transform: translateY(-150%); }
+.skip-link:focus { transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}

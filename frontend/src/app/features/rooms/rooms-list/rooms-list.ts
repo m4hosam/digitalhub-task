@@ -1,0 +1,30 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Card } from 'primeng/card';
+import { BehaviorSubject, switchMap } from 'rxjs';
+import { loadState, LoadState } from '../../../core/api/load-state';
+import { ErrorMessage } from '../../../shared/error-message/error-message';
+import { Loading } from '../../../shared/loading/loading';
+import { Room } from '../room.model';
+import { RoomsService } from '../rooms.service';
+
+@Component({
+  selector: 'app-rooms-list',
+  imports: [RouterLink, Card, ErrorMessage, Loading],
+  templateUrl: './rooms-list.html',
+  styleUrl: './rooms-list.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RoomsList {
+  private readonly rooms = inject(RoomsService);
+  private readonly reload = new BehaviorSubject<void>(undefined);
+  protected readonly state = toSignal(
+    this.reload.pipe(switchMap(() => loadState(this.rooms.list()))),
+    { initialValue: { status: 'loading' } as LoadState<readonly Room[]> },
+  );
+
+  protected retry(): void {
+    this.reload.next();
+  }
+}

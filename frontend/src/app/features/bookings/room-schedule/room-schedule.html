@@ -1,0 +1,113 @@
+<a class="back-link" routerLink="/rooms"><i class="pi pi-arrow-left" aria-hidden="true"></i> All rooms</a>
+
+@let directory = roomsState();
+@if (directory.status === 'loading') {
+  <app-loading label="Loading room details…" />
+} @else if (directory.status === 'error') {
+  <app-error-message [error]="directory.error" [retryable]="true" (retry)="loadRooms()" />
+} @else if (room(); as selectedRoom) {
+  @let daily = schedule();
+  <header class="room-heading">
+    <div class="room-summary">
+      <span class="room-mark"><i class="pi pi-building" aria-hidden="true"></i></span>
+      <div>
+        <h1>{{ selectedRoom.name }}</h1>
+        <p>
+          <span><i class="pi pi-users" aria-hidden="true"></i> {{ selectedRoom.capacity }} seats</span>
+          <span><i class="pi pi-map-marker" aria-hidden="true"></i> Floor {{ selectedRoom.floor }}</span>
+        </p>
+      </div>
+    </div>
+    <p-button label="New booking" icon="pi pi-plus" [disabled]="!canBook()" (onClick)="openBooking(selectedRoom, $event)" />
+  </header>
+
+  <section class="schedule" aria-labelledby="schedule-heading">
+    <header class="schedule-header">
+      <div>
+        <h2 id="schedule-heading">Daily schedule</h2>
+        <p><i class="pi pi-clock" aria-hidden="true"></i> 08:00–20:00 Cairo time</p>
+      </div>
+      <div class="date-controls" role="group" aria-label="Schedule date">
+        <p-button label="Today" severity="secondary" [outlined]="true" (onClick)="goToDate(today())" />
+        <div class="calendar-controls">
+          <p-button icon="pi pi-chevron-left" ariaLabel="Previous day" severity="secondary" [text]="true"
+            [disabled]="date() === '0001-01-01'" (onClick)="changeDay(-1)" />
+          <p-datepicker
+            inputId="schedule-date" ariaLabel="Schedule date" dateFormat="dd M yy"
+            [ngModel]="calendarDate()" [readonlyInput]="true" [showIcon]="true" iconDisplay="input"
+            [style]="{ width: '100%' }" [inputStyle]="{ width: '100%', minWidth: '0', fontSize: '0.86rem' }"
+            (ngModelChange)="pickDate($event)"
+          />
+          <p-button icon="pi pi-chevron-right" ariaLabel="Next day" severity="secondary" [text]="true"
+            [disabled]="date() === '9999-12-31'" (onClick)="changeDay(1)" />
+        </div>
+      </div>
+    </header>
+
+    <div class="schedule-body">
+      <div class="day-heading" aria-live="polite">
+        <h3 #dayHeading tabindex="-1">{{ formatDay(date()) }}</h3>
+        @if (daily.status === 'ready') {
+          <span>{{ daily.data.length }} {{ daily.data.length === 1 ? 'booking' : 'bookings' }}</span>
+        }
+      </div>
+
+      @if (cancelError(); as failure) {
+        <app-error-message class="cancel-error" [error]="failure" />
+      }
+
+      @switch (daily.status) {
+        @case ('loading') {
+          <app-loading label="Loading the schedule…" />
+        }
+        @case ('error') {
+          <app-error-message [error]="daily.error" [retryable]="true" (retry)="loadSchedule()" />
+        }
+        @case ('ready') {
+          @if (!canBook()) {
+            <p class="closed-hours"><i class="pi pi-info-circle" aria-hidden="true"></i> Choose a future date to make a new booking.</p>
+          }
+          @if (!daily.data.length) {
+            <div class="empty-schedule">
+              <span><i class="pi pi-calendar" aria-hidden="true"></i></span>
+              <h4>No bookings for this day</h4>
+              @if (canBook()) {
+                <p>Choose a time during office hours to book this room.</p>
+                <p-button label="Book this room" icon="pi pi-plus" [outlined]="true" (onClick)="openBooking(selectedRoom, $event)" />
+              }
+            </div>
+          } @else {
+            <ul class="bookings">
+              @for (booking of daily.data; track booking.id) {
+                <li>
+                  <div class="booking-time"><i class="pi pi-clock" aria-hidden="true"></i>
+                    <span>{{ time(booking.startTime) }}–{{ time(booking.endTime) }}</span>
+                  </div>
+                  <div class="booking-info">
+                    <strong>{{ booking.title }}</strong>
+                    <small>Booked by {{ booking.bookedBy }}</small>
+                  </div>
+                  @if (booking.canCancel) {
+                    <p-button label="Cancel" [ariaLabel]="'Cancel ' + booking.title" severity="danger" [text]="true"
+                      [loading]="cancelling() === booking.id" [disabled]="cancelling() !== null"
+                      (onClick)="confirmCancel($event, booking)" />
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    </div>
+  </section>
+} @else {
+  <div class="missing-room">
+    <h1>Room unavailable</h1>
+    <p>Choose a room from the <a routerLink="/rooms">room directory</a>.</p>
+  </div>
+}
+
+@if (slot(); as booking) {
+  <app-booking-form [room]="booking.room" [date]="booking.date" [bookedBy]="booking.bookedBy"
+    (closed)="closeBooking()" (created)="onCreated($event)" (conflict)="loadSchedule()" />
+}

@@ -1,0 +1,22 @@
+<a class="skip-link" href="#main-content" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
+<header class="topbar">
+  <div class="page-width topbar-inner">
+    <a class="brand-link" routerLink="/rooms" aria-label="DigitalHub Rooms home"><app-brand /></a>
+    @if (user(); as account) {
+      <div class="account">
+        <span class="account-avatar" aria-hidden="true">{{ initials() }}</span>
+        <div class="account-name"><strong>{{ account.displayName }}</strong><small>{{ account.username }}</small></div>
+        <p-button label="Sign out" icon="pi pi-sign-out" severity="secondary" [text]="true"
+          [loading]="signingOut()" [disabled]="signingOut()" (onClick)="signOut()" />
+      </div>
+    }
+  </div>
+</header>
+<main #content id="main-content" class="page-width workspace" tabindex="-1">
+  @if (error(); as failure) {
+    <app-error-message [error]="failure" />
+  }
+  <router-outlet />
+</main>
+<app-confirm-dialog />
+<p-toast position="bottom-right" [breakpoints]="{ '575px': { width: 'calc(100% - 2rem)', right: '1rem', left: '1rem' } }" />

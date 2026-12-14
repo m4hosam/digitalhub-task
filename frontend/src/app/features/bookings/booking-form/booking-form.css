@@ -1,0 +1,7 @@
+.booking-day { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 1rem; color: var(--muted); font-size: 0.87rem; }
+.booking-day i { color: var(--green); font-size: 0.89rem; }
+.booking-form { display: grid; gap: 1.05rem; }
+.time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 0.8rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.time-fields > small { grid-column: 1 / -1; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 1rem; }

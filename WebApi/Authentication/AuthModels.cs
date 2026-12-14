@@ -41,4 +41,4 @@ public sealed record UserProfile(string Id, string Username, string DisplayName)
     internal static UserProfile FromUser(ApplicationUser user) => new(user.Id, user.UserName!, user.DisplayName);
 }
 
-public sealed record AuthResponse(string AccessToken, string TokenType, long ExpiresIn, UserProfile User);
+public sealed record CsrfTokenResponse(string CsrfToken);

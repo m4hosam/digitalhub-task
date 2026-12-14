@@ -1,6 +1,10 @@
+using System.Security.Claims;
 using Core.Auditing;
 using Core.SharedModels.Response;
 using Infrastructure.Authentication;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -12,10 +16,19 @@ namespace WebApi.Controllers.Authentication;
 [Route(AuthRequestSecurity.Route)]
 [RequestSizeLimit(8192)]
 public sealed class AuthController(
-    AccountService accounts, AccessTokens accessTokens, RefreshSessionStore sessions, ICurrentUser currentUser)
+    AccountService accounts, LoginSessionStore sessions, ICurrentUser currentUser, TimeProvider clock)
     : ControllerBase
 {
-    private const string RefreshCookieName = "__Host-DigitalHub-Refresh";
+    private static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(7);
+
+    [AllowAnonymous]
+    [HttpGet("csrf")]
+    [ProducesResponseType<ApiResponse<CsrfTokenResponse>>(StatusCodes.Status200OK)]
+    public ActionResult<ApiResponse<CsrfTokenResponse>> GetCsrf([FromServices] IAntiforgery antiforgery)
+    {
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+        return Ok(ApiResponse<CsrfTokenResponse>.Success(new CsrfTokenResponse(tokens.RequestToken!)));
+    }
 
     [AllowAnonymous]
     [HttpPost("register")]
@@ -32,31 +45,27 @@ public sealed class AuthController(
     [AllowAnonymous]
     [HttpPost("login")]
     [EnableRateLimiting(AuthRateLimits.Login)]
-    [ProducesResponseType<ApiResponse<AuthResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<UserProfile>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<ApiResponse<AuthResponse>>> LoginAsync(
+    public async Task<ActionResult<ApiResponse<UserProfile>>> LoginAsync(
         LoginRequest request, CancellationToken cancellationToken)
     {
         var user = await accounts.VerifyPasswordAsync(request);
-        var grant = await sessions.StartAsync(user, cancellationToken);
-        return await IssueSessionAsync(grant);
-    }
+        var now = clock.GetUtcNow();
+        var expiresAt = now.Add(SessionLifetime);
+        var key = await sessions.StartAsync(user, User.FindFirstValue(SessionCookieEvents.SessionKeyClaim), expiresAt,
+            cancellationToken);
 
-    [AllowAnonymous]
-    [HttpPost("refresh")]
-    [EnableRateLimiting(AuthRateLimits.Refresh)]
-    [ProducesResponseType<ApiResponse<AuthResponse>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<ApiResponse<AuthResponse>>> RefreshAsync(CancellationToken cancellationToken)
-    {
-        var grant = await sessions.RotateAsync(Request.Cookies[RefreshCookieName], cancellationToken);
-        if (grant is null)
+        // The protected cookie holds only a random handle. User identity is resolved from SQLite on each request.
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(SessionCookieEvents.SessionKeyClaim, key)], CookieAuthenticationDefaults.AuthenticationScheme));
+        await HttpContext.SignInAsync(principal, new AuthenticationProperties
         {
-            Response.Cookies.Delete(RefreshCookieName, CreateCookieOptions());
-            return Unauthorized();
-        }
-
-        return await IssueSessionAsync(grant);
+            IsPersistent = true,
+            IssuedUtc = now,
+            ExpiresUtc = expiresAt
+        });
+        return Ok(ApiResponse<UserProfile>.Success(UserProfile.FromUser(user)));
     }
 
     [AllowAnonymous]
@@ -64,8 +73,12 @@ public sealed class AuthController(
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<object?>>> LogoutAsync(CancellationToken cancellationToken)
     {
-        await sessions.RevokeAsync(Request.Cookies[RefreshCookieName], cancellationToken);
-        Response.Cookies.Delete(RefreshCookieName, CreateCookieOptions());
+        if (User.FindFirstValue(SessionCookieEvents.SessionKeyClaim) is { } key)
+        {
+            await sessions.RevokeAsync(key, cancellationToken);
+        }
+
+        await HttpContext.SignOutAsync();
         return Ok(ApiResponse<object?>.Success(null));
     }
 
@@ -82,21 +95,4 @@ public sealed class AuthController(
 
         return Ok(ApiResponse<UserProfile>.Success(user));
     }
-
-    private async Task<ActionResult<ApiResponse<AuthResponse>>> IssueSessionAsync(RefreshGrant grant)
-    {
-        var response = await accessTokens.IssueAsync(grant);
-        var cookieOptions = CreateCookieOptions();
-        cookieOptions.Expires = grant.ExpiresAtUtc;
-        Response.Cookies.Append(RefreshCookieName, grant.Token, cookieOptions);
-        return Ok(ApiResponse<AuthResponse>.Success(response));
-    }
-
-    private static CookieOptions CreateCookieOptions() => new()
-    {
-        Secure = true,
-        HttpOnly = true,
-        SameSite = SameSiteMode.Strict,
-        Path = "/"
-    };
 }

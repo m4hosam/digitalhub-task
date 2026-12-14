@@ -7,14 +7,12 @@ internal static class AuthRateLimits
 {
     internal const string Register = "auth-register";
     internal const string Login = "auth-login";
-    internal const string Refresh = "auth-refresh";
 
     public static void Configure(RateLimiterOptions options)
     {
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         AddPolicy(options, Register, 5);
         AddPolicy(options, Login, 10);
-        AddPolicy(options, Refresh, 30);
     }
 
     private static void AddPolicy(RateLimiterOptions options, string name, int permitLimit)

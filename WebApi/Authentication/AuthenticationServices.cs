@@ -1,6 +1,7 @@
 using Infrastructure.Authentication;
 using Infrastructure.Persistence.Data;
-using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,16 +22,36 @@ internal static class AuthenticationServices
             .AddSignInManager();
         services.Replace(ServiceDescriptor.Scoped<IPasswordValidator<ApplicationUser>, AccountPasswordValidator>());
 
-        services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme)
-            .AddBearerToken(options => options.BearerTokenExpiration = TimeSpan.FromMinutes(10));
-        services.AddOptions<BearerTokenOptions>(BearerTokenDefaults.AuthenticationScheme)
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = SessionCookieEvents.CookieName;
+                options.Cookie.Path = "/";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Strict;
+                options.SlidingExpiration = false;
+                options.EventsType = typeof(SessionCookieEvents);
+            });
+        services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
             .Configure<TimeProvider>((options, clock) => options.TimeProvider = clock);
+        services.AddAntiforgery(options =>
+        {
+            options.HeaderName = CsrfProtection.HeaderName;
+            options.SuppressReadingTokenFromFormBody = true;
+            options.Cookie.Name = "__Host-DigitalHub-Csrf";
+            options.Cookie.Path = "/";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+        });
+        services.Replace(ServiceDescriptor.Singleton<IAntiforgeryAdditionalDataProvider, SessionCsrfBinding>());
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         services.AddRateLimiter(AuthRateLimits.Configure);
-        services.AddScoped<RefreshSessionStore>();
+        services.AddScoped<LoginSessionStore>();
         services.AddScoped<AccountService>();
-        services.AddScoped<AccessTokens>();
+        services.AddScoped<SessionCookieEvents>();
         services.AddSingleton<LoginPasswordProbe>();
     }
 }

@@ -47,6 +47,9 @@ public static class ErrorMessages
             [ErrorKeys.HttpsRequired] = new(
                 "Send this request over HTTPS.",
                 "أرسل هذا الطلب عبر اتصال HTTPS."),
+            [ErrorKeys.InvalidCsrfToken] = new(
+                "Request a new CSRF token and try again.",
+                "اطلب رمز حماية جديدًا من تزوير الطلبات وحاول مرة أخرى."),
             [ErrorKeys.Forbidden] = new(
                 "You do not have permission to perform this action.",
                 "ليس لديك إذن لتنفيذ هذا الإجراء."),

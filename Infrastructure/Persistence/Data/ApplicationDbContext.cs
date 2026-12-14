@@ -12,8 +12,7 @@ public sealed class ApplicationDbContext(
     TimeProvider timeProvider,
     ICurrentUser currentUser) : IdentityUserContext<ApplicationUser>(options)
 {
-    internal DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
-    internal DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    internal DbSet<LoginSession> LoginSessions => Set<LoginSession>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

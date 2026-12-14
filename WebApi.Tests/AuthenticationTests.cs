@@ -1,14 +1,16 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Infrastructure.Persistence.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -20,11 +22,12 @@ namespace WebApi.Tests;
 public sealed class AuthenticationTests
 {
     private const string Password = " a long test passphrase ";
-    private const string CookieName = "__Host-DigitalHub-Refresh";
-    private const string RequestHeader = "X-DigitalHub-Auth";
+    private const string CookieName = "__Host-DigitalHub-Session";
+    private const string CsrfCookieName = "__Host-DigitalHub-Csrf";
+    private const string RequestHeader = "X-XSRF-TOKEN";
 
     [Fact]
-    public async Task RegistrationAndLoginUseTheSameIdAndEnforceAccessTokenExpiry()
+    public async Task RegistrationAndLoginUseTheSameIdAndEnforceSessionExpiry()
     {
         await using var app = new AuthApi();
         using var client = app.CreateAuthClient();
@@ -40,12 +43,15 @@ public sealed class AuthenticationTests
             HttpStatusCode.Unauthorized, "invalid_credentials");
         var session = await ReadSessionAsync(await LoginAsync(client, "legal.name"));
         Assert.Equal(profileId, session.UserId);
-        Assert.Equal(profileId, (await ReadDataAsync(await MeAsync(client, session.AccessToken))).GetProperty("id").GetString());
+        Assert.Equal(profileId, (await ReadDataAsync(await MeAsync(client, session.Cookie))).GetProperty("id").GetString());
         await ExpectErrorAsync(await MeAsync(client), HttpStatusCode.Unauthorized, "authentication_required");
-        await ExpectErrorAsync(await MeAsync(client, "invalid-token"), HttpStatusCode.Unauthorized, "authentication_required");
+        await ExpectErrorAsync(await MeAsync(client, $"{CookieName}=invalid"), HttpStatusCode.Unauthorized, "authentication_required");
+        using var bearer = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        bearer.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "legacy-token");
+        await ExpectErrorAsync(await client.SendAsync(bearer), HttpStatusCode.Unauthorized, "authentication_required");
 
-        app.Clock.Advance(TimeSpan.FromMinutes(10));
-        await ExpectErrorAsync(await MeAsync(client, session.AccessToken), HttpStatusCode.Unauthorized, "authentication_required");
+        app.Clock.Advance(TimeSpan.FromDays(7));
+        await ExpectErrorAsync(await MeAsync(client, session.Cookie), HttpStatusCode.Unauthorized, "authentication_required");
     }
 
     [Fact]
@@ -68,55 +74,58 @@ public sealed class AuthenticationTests
     }
 
     [Fact]
-    public async Task RefreshRotatesOnceReplaysRevokeTheSessionAndLogoutClearsTheCookie()
+    public async Task LoginReplacesThePreviousServerSessionAndLogoutRevokesTheCookieImmediately()
     {
         await using var app = new AuthApi();
         using var client = app.CreateAuthClient();
         await ReadDataAsync(await RegisterAsync(client, "employee"), HttpStatusCode.Created);
 
-        var session = await ReadSessionAsync(await LoginAsync(client, "employee"));
+        var csrf = await GetCsrfAsync(client);
+        var session = await ReadSessionAsync(await PostAsync(client, "/api/auth/login",
+            new { username = "employee", password = Password }, csrf: csrf));
         await using (var scope = app.Services.CreateAsyncScope())
         {
             var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var storedHash = await database.Database.SqlQueryRaw<string>("SELECT Hash AS Value FROM RefreshTokens").SingleAsync();
-            var token = session.Cookie[(CookieName.Length + 1)..];
-            Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))), storedHash);
+            var storedUserId = await database.Database.SqlQueryRaw<string>("SELECT UserId AS Value FROM LoginSessions").SingleAsync();
+            Assert.Equal(session.UserId, storedUserId);
         }
 
-        var rotated = await ReadSessionAsync(await PostAsync(client, "refresh", cookie: session.Cookie));
-        Assert.NotEqual(session.Cookie, rotated.Cookie);
-        Assert.Equal(session.UserId, rotated.UserId);
-        await ExpectInvalidRefreshAsync(await PostAsync(client, "refresh", cookie: session.Cookie));
-        await ExpectInvalidRefreshAsync(await PostAsync(client, "refresh", cookie: rotated.Cookie));
+        await ExpectErrorAsync(await PostAsync(client, "/api/auth/logout", csrf: csrf, sessionCookie: session.Cookie),
+            HttpStatusCode.Forbidden, "invalid_csrf_token");
+        var activeCsrf = await GetCsrfAsync(client, session.Cookie, csrf);
+        var replacement = await ReadSessionAsync(await PostAsync(client, "/api/auth/login",
+            new { username = "employee", password = Password }, activeCsrf, session.Cookie));
+        Assert.NotEqual(session.Cookie, replacement.Cookie);
+        Assert.Equal(session.UserId, replacement.UserId);
+        await ExpectErrorAsync(await MeAsync(client, session.Cookie), HttpStatusCode.Unauthorized, "authentication_required");
+        await ExpectErrorAsync(await PostAsync(client, "/api/auth/logout", csrf: activeCsrf, sessionCookie: replacement.Cookie),
+            HttpStatusCode.Forbidden, "invalid_csrf_token");
 
-        var secondSession = await ReadSessionAsync(await LoginAsync(client, "employee"));
-        var logout = await PostAsync(client, "logout", cookie: secondSession.Cookie);
-        AssertCookieCleared(logout);
+        var replacementCsrf = await GetCsrfAsync(client, replacement.Cookie, activeCsrf);
+        var logout = await PostAsync(client, "/api/auth/logout", csrf: replacementCsrf, sessionCookie: replacement.Cookie);
+        Assert.StartsWith($"{CookieName}=;", Assert.Single(logout.Headers.GetValues("Set-Cookie")), StringComparison.Ordinal);
         Assert.Equal(JsonValueKind.Null, (await ReadDataAsync(logout)).ValueKind);
-        await ExpectInvalidRefreshAsync(await PostAsync(client, "refresh", cookie: secondSession.Cookie));
-        await ReadDataAsync(await MeAsync(client, secondSession.AccessToken));
-        await ReadDataAsync(await PostAsync(client, "logout", cookie: secondSession.Cookie));
-
-        var expiring = await ReadSessionAsync(await LoginAsync(client, "employee"));
-        app.Clock.Advance(TimeSpan.FromDays(7));
-        await ExpectInvalidRefreshAsync(await PostAsync(client, "refresh", cookie: expiring.Cookie));
+        await ExpectErrorAsync(await MeAsync(client, replacement.Cookie), HttpStatusCode.Unauthorized, "authentication_required");
+        await ReadDataAsync(await PostAsync(client, "/api/auth/logout", csrf: await GetCsrfAsync(client)));
     }
 
     [Fact]
-    public async Task ConcurrentUseOfOneRefreshTokenHasOneWinnerThenRevokesItsReplacement()
+    public async Task CsrfProtectionAlsoAppliesToAuthenticatedWritesOutsideTheAuthController()
     {
         await using var app = new AuthApi();
         using var client = app.CreateAuthClient();
         await ReadDataAsync(await RegisterAsync(client, "employee"), HttpStatusCode.Created);
-        var original = await ReadSessionAsync(await LoginAsync(client, "employee"));
-
-        var responses = await Task.WhenAll(
-            Task.Run(() => PostAsync(client, "refresh", cookie: original.Cookie)),
-            Task.Run(() => PostAsync(client, "refresh", cookie: original.Cookie)));
-
-        var rotated = await ReadSessionAsync(Assert.Single(responses, reply => reply.StatusCode == HttpStatusCode.OK));
-        await ExpectInvalidRefreshAsync(Assert.Single(responses, reply => reply.StatusCode == HttpStatusCode.Unauthorized));
-        await ExpectInvalidRefreshAsync(await PostAsync(client, "refresh", cookie: rotated.Cookie));
+        var session = await ReadSessionAsync(await LoginAsync(client, "employee"));
+        var csrf = await GetCsrfAsync(client, session.Cookie);
+        var otherSession = await ReadSessionAsync(await LoginAsync(client, "employee"));
+        using var anonymous = await PostAsync(client, "/api/session-test");
+        using var missingCsrf = await PostAsync(client, "/api/session-test", sessionCookie: session.Cookie);
+        using var mismatchedCsrf = await PostAsync(client, "/api/session-test", csrf: csrf, sessionCookie: otherSession.Cookie);
+        using var success = await PostAsync(client, "/api/session-test", csrf: csrf, sessionCookie: session.Cookie);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, missingCsrf.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, mismatchedCsrf.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, success.StatusCode);
     }
 
     [Fact]
@@ -126,22 +135,28 @@ public sealed class AuthenticationTests
         using var client = app.CreateAuthClient();
         using var insecureClient = app.CreateAuthClient("http://localhost:5080");
         var document = await client.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
-        Assert.Equal("bearer", document.GetProperty("components").GetProperty("securitySchemes")
-            .GetProperty("Bearer").GetProperty("scheme").GetString());
+        Assert.Equal(CookieName, document.GetProperty("components").GetProperty("securitySchemes")
+            .GetProperty("SessionCookie").GetProperty("name").GetString());
         var paths = document.GetProperty("paths");
         var loginHeader = Assert.Single(paths.GetProperty("/api/auth/login").GetProperty("post").GetProperty("parameters").EnumerateArray());
         Assert.Equal(RequestHeader, loginHeader.GetProperty("name").GetString());
         Assert.True(loginHeader.GetProperty("required").GetBoolean());
         Assert.True(Assert.Single(paths.GetProperty("/api/auth/me").GetProperty("get")
-            .GetProperty("security").EnumerateArray()).TryGetProperty("Bearer", out _));
+            .GetProperty("security").EnumerateArray()).TryGetProperty("SessionCookie", out _));
+        Assert.False(paths.TryGetProperty("/api/auth/refresh", out _));
 
-        await ExpectErrorAsync(await PostAsync(insecureClient, "logout"), HttpStatusCode.BadRequest, "https_required");
-        await ExpectErrorAsync(await PostAsync(client, "logout", includeHeader: false), HttpStatusCode.Forbidden, "forbidden");
-        await ExpectErrorAsync(await PostAsync(client, "logout", origin: "https://untrusted.example"),
+        var csrf = await GetCsrfAsync(client);
+        await ExpectErrorAsync(await PostAsync(insecureClient, "/api/auth/logout"), HttpStatusCode.BadRequest, "https_required");
+        await ExpectErrorAsync(await PostAsync(client, "/api/auth/logout", csrf: csrf, includeHeader: false),
+            HttpStatusCode.Forbidden, "invalid_csrf_token");
+        await ExpectErrorAsync(await PostAsync(client, "/api/auth/logout", csrf: csrf with { Token = "invalid" }),
+            HttpStatusCode.Forbidden, "invalid_csrf_token");
+        await ExpectErrorAsync(await PostAsync(client, "/api/auth/logout", csrf: csrf, origin: "https://untrusted.example"),
             HttpStatusCode.Forbidden, "forbidden");
-        await ExpectErrorAsync(await PostAsync(client, "logout", origin: "null"), HttpStatusCode.Forbidden, "forbidden");
+        await ExpectErrorAsync(await PostAsync(client, "/api/auth/logout", csrf: csrf, origin: "null"),
+            HttpStatusCode.Forbidden, "forbidden");
 
-        var credentialed = await PostAsync(client, "logout", origin: "https://localhost:4200");
+        var credentialed = await PostAsync(client, "/api/auth/logout", csrf: csrf, origin: "https://localhost:4200");
         Assert.Equal("https://localhost:4200", Assert.Single(credentialed.Headers.GetValues("Access-Control-Allow-Origin")));
         Assert.Equal("true", Assert.Single(credentialed.Headers.GetValues("Access-Control-Allow-Credentials")));
         await ReadDataAsync(credentialed);
@@ -179,31 +194,56 @@ public sealed class AuthenticationTests
         await ReadDataAsync(await RegisterAsync(productionClient, "public.user"), HttpStatusCode.Created);
     }
 
-    private static Task<HttpResponseMessage> RegisterAsync(HttpClient client, string username, string password = Password) =>
-        PostAsync(client, "register", new { username, displayName = "Test Employee", password });
+    [Fact]
+    public async Task UpgradingTheDatabasePreservesUserIdsAndPasswords()
+    {
+        await using var app = new AuthApi(environment: Environments.Production);
+        using var client = app.CreateAuthClient();
+        await app.MigrateAsync("20261214215513_AddAuthentication");
+        var profile = await ReadDataAsync(await RegisterAsync(client, "existing.user"), HttpStatusCode.Created);
 
-    private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string username, string password = Password) =>
-        PostAsync(client, "login", new { username, password });
+        await app.MigrateAsync();
+        var session = await ReadSessionAsync(await LoginAsync(client, "existing.user"));
+        Assert.Equal(profile.GetProperty("id").GetString(), session.UserId);
+        await ReadDataAsync(await MeAsync(client, session.Cookie));
+    }
+
+    private static async Task<HttpResponseMessage> RegisterAsync(HttpClient client, string username, string password = Password) =>
+        await PostAsync(client, "/api/auth/register", new { username, displayName = "Test Employee", password },
+            csrf: await GetCsrfAsync(client));
+
+    private static async Task<HttpResponseMessage> LoginAsync(HttpClient client, string username, string password = Password) =>
+        await PostAsync(client, "/api/auth/login", new { username, password }, csrf: await GetCsrfAsync(client));
+
+    private static async Task<CsrfCredentials> GetCsrfAsync(
+        HttpClient client, string? sessionCookie = null, CsrfCredentials? previous = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/csrf");
+        AddCookies(request, sessionCookie, previous?.Cookie);
+        var response = await client.SendAsync(request);
+        var cookie = response.Headers.Contains("Set-Cookie")
+            ? ReadSecureCookie(response, CsrfCookieName)
+            : Assert.IsType<string>(previous?.Cookie);
+        var data = await ReadDataAsync(response);
+        return new CsrfCredentials(cookie, data.GetProperty("csrfToken").GetString()!);
+    }
 
     private static async Task<HttpResponseMessage> PostAsync(
-        HttpClient client, string endpoint, object? body = null, string? cookie = null,
+        HttpClient client, string path, object? body = null, CsrfCredentials? csrf = null, string? sessionCookie = null,
         string? origin = null, bool includeHeader = true)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/auth/{endpoint}");
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
         if (body is not null)
         {
             request.Content = JsonContent.Create(body);
         }
 
-        if (includeHeader)
+        if (csrf is not null && includeHeader)
         {
-            request.Headers.Add(RequestHeader, "1");
+            request.Headers.Add(RequestHeader, csrf.Token);
         }
 
-        if (cookie is not null)
-        {
-            request.Headers.Add("Cookie", cookie);
-        }
+        AddCookies(request, sessionCookie, csrf?.Cookie);
 
         if (origin is not null)
         {
@@ -213,34 +253,41 @@ public sealed class AuthenticationTests
         return await client.SendAsync(request);
     }
 
-    private static async Task<HttpResponseMessage> MeAsync(HttpClient client, string? token = null)
+    private static async Task<HttpResponseMessage> MeAsync(HttpClient client, string? cookie = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
-        if (token is not null)
-        {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        }
-
+        AddCookies(request, cookie);
         return await client.SendAsync(request);
+    }
+
+    private static void AddCookies(HttpRequestMessage request, params string?[] cookies)
+    {
+        var header = string.Join("; ", cookies.OfType<string>());
+        if (header.Length != 0)
+        {
+            request.Headers.Add("Cookie", header);
+        }
     }
 
     private static async Task<Session> ReadSessionAsync(HttpResponseMessage response)
     {
+        var cookie = ReadSecureCookie(response, CookieName);
+        var data = await ReadDataAsync(response);
+        Assert.Equal(new[] { "displayName", "id", "username" }, data.EnumerateObject().Select(property => property.Name).Order());
+        return new Session(cookie, data.GetProperty("id").GetString()!);
+    }
+
+    private static string ReadSecureCookie(HttpResponseMessage response, string name)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
-        Assert.StartsWith($"{CookieName}=", cookie, StringComparison.Ordinal);
+        Assert.StartsWith($"{name}=", cookie, StringComparison.Ordinal);
         Assert.Contains("; secure", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("; httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("; samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("; path=/", cookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("; expires=", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("; domain=", cookie, StringComparison.OrdinalIgnoreCase);
-
-        var data = await ReadDataAsync(response);
-        Assert.Equal("Bearer", data.GetProperty("tokenType").GetString());
-        Assert.Equal(600, data.GetProperty("expiresIn").GetInt64());
-        Assert.False(data.TryGetProperty("refreshToken", out _));
-        return new Session(cookie.Split(';', 2)[0], data.GetProperty("accessToken").GetString()!,
-            data.GetProperty("user").GetProperty("id").GetString()!);
+        return cookie.Split(';', 2)[0];
     }
 
     private static async Task<JsonElement> ReadDataAsync(
@@ -271,16 +318,8 @@ public sealed class AuthenticationTests
         }
     }
 
-    private static async Task ExpectInvalidRefreshAsync(HttpResponseMessage response)
-    {
-        AssertCookieCleared(response);
-        await ExpectErrorAsync(response, HttpStatusCode.Unauthorized, "authentication_required");
-    }
-
-    private static void AssertCookieCleared(HttpResponseMessage response) =>
-        Assert.StartsWith($"{CookieName}=;", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.Ordinal);
-
-    private sealed record Session(string Cookie, string AccessToken, string UserId);
+    private sealed record Session(string Cookie, string UserId);
+    private sealed record CsrfCredentials(string Cookie, string Token);
 
     private sealed class AuthApi(
         string environment = "Development", string? seedPassword = null, string? databasePath = null)
@@ -296,10 +335,11 @@ public sealed class AuthenticationTests
             AllowAutoRedirect = false
         });
 
-        public async Task MigrateAsync()
+        public async Task MigrateAsync(string? targetMigration = null)
         {
             await using var scope = Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+            var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await database.GetService<IMigrator>().MigrateAsync(targetMigration);
         }
 
         protected override IHost CreateHost(IHostBuilder builder)
@@ -317,7 +357,11 @@ public sealed class AuthenticationTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment(environment);
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(Clock);
+                services.AddControllers().AddApplicationPart(typeof(SessionTestController).Assembly);
+            });
         }
 
         public override async ValueTask DisposeAsync()
@@ -340,4 +384,13 @@ public sealed class AuthenticationTests
 
         public void Advance(TimeSpan duration) => Interlocked.Add(ref offset, duration.Ticks);
     }
+}
+
+[ApiController]
+[Authorize]
+[Route("api/session-test")]
+public sealed class SessionTestController : ControllerBase
+{
+    [HttpPost]
+    public IActionResult Write() => NoContent();
 }

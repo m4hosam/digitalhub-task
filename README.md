@@ -26,7 +26,11 @@ Register and log in with a username and password. On Development startup, the AP
 
 If you previously seeded either account, sign in with its original password.
 
-Send the access token as `Authorization: Bearer <token>`. Send `X-DigitalHub-Auth: 1` with each auth POST. The API sets the refresh cookie on login and replaces it on refresh. For cross-origin browser calls to those endpoints and logout, enable credentials and use a same-site HTTPS origin.
+Login returns the user profile and sets a secure, HttpOnly cookie linked to a SQLite session. The session expires seven days after login. `GET /api/auth/me` returns the current profile, and `POST /api/auth/logout` ends the session immediately.
+
+Before registration, login, or any other API write, get `data.csrfToken` from `GET /api/auth/csrf` and send it as the `X-XSRF-TOKEN` header. Fetch a fresh CSRF token after login or logout. For cross-origin Angular calls, use `withCredentials: true` and a configured same-site HTTPS origin so the browser sends both cookies.
+
+When upgrading an existing database, apply the new migration and sign in again. The migration preserves user accounts.
 
 ### Frontend access
 

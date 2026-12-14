@@ -61,16 +61,18 @@ builder.Services.AddControllers(ApiErrorResponses.ConfigureModelBinding)
         options.SuppressMapClientErrors = true;
         options.InvalidModelStateResponseFactory = ApiErrorResponses.FromModelState;
     });
+const string SessionSecurityScheme = "SessionCookie";
 builder.Services.AddOpenApi(options => options
     .AddDocumentTransformer((document, _, _) =>
     {
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        document.Components.SecuritySchemes[SessionSecurityScheme] = new OpenApiSecurityScheme
         {
-            Type = SecuritySchemeType.Http,
-            Scheme = "bearer",
-            Description = "Opaque access token from login or refresh."
+            Type = SecuritySchemeType.ApiKey,
+            In = ParameterLocation.Cookie,
+            Name = SessionCookieEvents.CookieName,
+            Description = "Browser-managed session cookie set by login."
         };
         return Task.CompletedTask;
     })
@@ -99,20 +101,20 @@ builder.Services.AddOpenApi(options => options
             operation.Security ??= [];
             operation.Security.Add(new OpenApiSecurityRequirement
             {
-                [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = []
+                [new OpenApiSecuritySchemeReference(SessionSecurityScheme, context.Document)] = []
             });
         }
-        else if (context.Description.HttpMethod == HttpMethods.Post &&
-                 context.Description.RelativePath?.StartsWith($"{AuthRequestSecurity.Route}/", StringComparison.OrdinalIgnoreCase) == true)
+
+        if (context.Description.HttpMethod is { } method && CsrfProtection.RequiresToken(method))
         {
             operation.Parameters ??= [];
             operation.Parameters.Add(new OpenApiParameter
             {
                 In = ParameterLocation.Header,
-                Name = AuthRequestSecurity.RequiredHeader,
+                Name = CsrfProtection.HeaderName,
                 Required = true,
-                Description = $"Set to {AuthRequestSecurity.HeaderValue}.",
-                Schema = new OpenApiSchema { Type = JsonSchemaType.String, Enum = [AuthRequestSecurity.HeaderValue] }
+                Description = "Request token from GET /api/auth/csrf. Fetch it again after login or logout.",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String }
             });
         }
 
@@ -148,8 +150,8 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 app.UseStatusCodePages(context => ApiErrorResponses.WriteAsync(context.HttpContext));
 app.UseRouting();
 app.UseCors(FrontendCorsPolicy);
-app.UseWhen(context => context.Request.Path.StartsWithSegments($"/{AuthRequestSecurity.Route}"),
-    branch => branch.UseMiddleware<AuthRequestSecurity>((object)frontendOrigins));
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseMiddleware<AuthRequestSecurity>());
 
 if (app.Environment.IsDevelopment())
 {
@@ -165,5 +167,6 @@ if (app.Environment.IsDevelopment())
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<CsrfProtection>((object)frontendOrigins);
 app.MapControllers();
 await app.RunAsync();

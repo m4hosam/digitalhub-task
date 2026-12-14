@@ -15,6 +15,7 @@ public static class ErrorKeys
     public const string InvalidCredentials = "invalid_credentials";
     public const string UsernameTaken = "username_taken";
     public const string HttpsRequired = "https_required";
+    public const string InvalidCsrfToken = "invalid_csrf_token";
     public const string Forbidden = "forbidden";
     public const string NotFound = "not_found";
     public const string MethodNotAllowed = "method_not_allowed";

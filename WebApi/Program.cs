@@ -1,5 +1,8 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization.Metadata;
 using Core.Auditing;
 using Core.Exceptions;
+using Core.Models.Books;
 using Infrastructure;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
@@ -20,7 +23,28 @@ builder.Services.AddCors(options =>
         .WithExposedHeaders(HeaderNames.Location)));
 
 builder.Services.AddControllers(ApiErrorResponses.ConfigureModelBinding)
-    .AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false)
+    .AddJsonOptions(options =>
+    {
+        options.AllowInputFormatterExceptionMessages = false;
+
+        var jsonOptions = options.JsonSerializerOptions;
+        jsonOptions.TypeInfoResolver = jsonOptions.TypeInfoResolver!.WithAddedModifier(static typeInfo =>
+        {
+            if (typeInfo.Type != typeof(BookWriteModel))
+            {
+                return;
+            }
+
+            // Let MVC report omitted fields together using the DTO's localized validation attributes.
+            foreach (var property in typeInfo.Properties)
+            {
+                if (property.AttributeProvider?.IsDefined(typeof(RequiredAttribute), inherit: true) == true)
+                {
+                    property.IsRequired = false;
+                }
+            }
+        });
+    })
     .ConfigureApiBehaviorOptions(options =>
     {
         options.SuppressMapClientErrors = true;

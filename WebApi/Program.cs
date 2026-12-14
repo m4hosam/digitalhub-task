@@ -3,6 +3,7 @@ using Core.Exceptions;
 using Infrastructure;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Net.Http.Headers;
+using Microsoft.OpenApi;
 using Services.DependencyInjection;
 using WebApi.Auditing;
 using WebApi.Middlewares;
@@ -26,7 +27,28 @@ builder.Services.AddControllers(ApiErrorResponses.ConfigureModelBinding)
         options.SuppressMapClientErrors = true;
         options.InvalidModelStateResponseFactory = ApiErrorResponses.FromModelState;
     });
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddOperationTransformer((operation, _, _) =>
+{
+    const JsonSchemaType IntegerOrString = JsonSchemaType.Integer | JsonSchemaType.String;
+
+    // MVC binds URL parameters independently of JSON number handling.
+    foreach (var parameter in operation.Parameters ?? [])
+    {
+        if (parameter is OpenApiParameter
+            {
+                In: ParameterLocation.Path or ParameterLocation.Query,
+                Schema: OpenApiSchema { Type: IntegerOrString } schema
+            } urlParameter)
+        {
+            var integerSchema = (OpenApiSchema)schema.CreateShallowCopy();
+            integerSchema.Type = JsonSchemaType.Integer;
+            integerSchema.Pattern = null;
+            urlParameter.Schema = integerSchema;
+        }
+    }
+
+    return Task.CompletedTask;
+}));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddApplicationServices();

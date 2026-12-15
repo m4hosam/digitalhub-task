@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, output, signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AutoFocus } from 'primeng/autofocus';
@@ -7,6 +9,7 @@ import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { finalize } from 'rxjs';
 import { ApiError, asApiError } from '../../../core/api/api-error';
+import { AuthService } from '../../../core/auth/auth.service';
 import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
 import { Room } from '../../rooms/room.model';
@@ -34,17 +37,18 @@ const timeValidators = [Validators.required, Validators.pattern(clockPattern)];
 export class BookingForm implements OnInit {
   private readonly builder = inject(FormBuilder).nonNullable;
   private readonly bookings = inject(BookingsService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly room = input.required<Room>();
   readonly date = input.required<string>();
-  readonly bookedBy = input.required<string>();
   readonly initialTimes = input<BookingTimes>();
   readonly created = output<Booking>();
   readonly closed = output<void>();
   readonly conflict = output<void>();
 
   protected readonly i18n = inject(I18n);
+  protected readonly bookedBy = computed(() => this.auth.user()?.displayName ?? '');
   protected readonly form = this.builder.group({
     title: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(200)]],
     start: ['', timeValidators],

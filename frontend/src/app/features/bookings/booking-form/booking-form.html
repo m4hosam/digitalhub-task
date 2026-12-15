@@ -12,16 +12,16 @@
       <app-error-message [error]="failure" />
     }
     <div class="field">
+      @let titleInvalid = form.controls.title.touched && form.controls.title.invalid;
       <label for="booking-title">{{ i18n.t('meetingTitle') }}</label>
       <input
         pInputText id="booking-title" type="text" formControlName="title" required
         [pAutoFocus]="true"
         [placeholder]="i18n.t('meetingTitlePlaceholder')" maxlength="200" [readOnly]="pending()"
-        [invalid]="form.controls.title.touched && form.controls.title.invalid"
-        [attr.aria-invalid]="form.controls.title.touched && form.controls.title.invalid"
-        [attr.aria-describedby]="form.controls.title.touched && form.controls.title.invalid ? 'title-error' : null"
+        [invalid]="titleInvalid" [attr.aria-invalid]="titleInvalid"
+        [attr.aria-describedby]="titleInvalid ? 'title-error' : null"
       >
-      @if (form.controls.title.touched && form.controls.title.invalid) {
+      @if (titleInvalid) {
         <small id="title-error" class="field-error">{{ i18n.t('meetingTitleInvalid') }}</small>
       }
     </div>

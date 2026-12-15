@@ -15,7 +15,7 @@
     <div class="field">
       <label for="availability-date">{{ i18n.t('availabilityDate') }}</label>
       <p-datepicker inputId="availability-date" formControlName="date" [minDate]="earliestDate"
-        [dateFormat]="i18n.language() === 'ar' ? 'd MM yy' : 'dd M yy'" [readonlyInput]="true"
+        [dateFormat]="i18n.dateFormat()" [readonlyInput]="true"
         [showIcon]="true" iconDisplay="input" [fluid]="true" [required]="true" [invalid]="dateInvalid"
         [pt]="{ pcInputText: { root: { 'aria-invalid': dateInvalid, 'aria-describedby': dateInvalid ? 'availability-date-error' : null } } }" />
       @if (dateInvalid) {
@@ -102,6 +102,6 @@
 
 @if (booking(); as selected) {
   <app-booking-form [room]="selected.room" [date]="selected.slot.date" [initialTimes]="selected.slot.times"
-    [bookedBy]="selected.bookedBy" (closed)="closeBooking()" (created)="onCreated($event)"
+    (closed)="closeBooking()" (created)="onCreated($event)"
     (conflict)="refreshAvailability()" />
 }

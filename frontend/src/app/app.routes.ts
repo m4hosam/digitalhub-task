@@ -34,7 +34,7 @@ export const routes: Routes = [
       {
         path: ':id/schedule',
         title: 'roomSchedule' satisfies MessageKey,
-        loadComponent: () => import('./features/bookings/room-schedule/room-schedule').then((view) => view.RoomSchedule),
+        loadComponent: () => import('./features/rooms/room-schedule/room-schedule').then((view) => view.RoomSchedule),
       },
     ],
   },

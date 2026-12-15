@@ -9,9 +9,9 @@ import { DatePicker } from 'primeng/datepicker';
 import { InputText } from 'primeng/inputtext';
 import { map, merge, of, Subject, switchMap, tap } from 'rxjs';
 import { loadState } from '../../../core/api/load-state';
-import { AuthService } from '../../../core/auth/auth.service';
 import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
+import { restoreFocus } from '../../../shared/focus/restore-focus';
 import { Loading } from '../../../shared/loading/loading';
 import { BookingForm } from '../../bookings/booking-form/booking-form';
 import { BookingTimePicker } from '../../bookings/booking-time-picker/booking-time-picker';
@@ -33,7 +33,6 @@ interface AvailabilitySlot {
 interface BookingSelection {
   room: Room;
   slot: AvailabilitySlot;
-  bookedBy: string;
   trigger: HTMLButtonElement;
 }
 
@@ -49,7 +48,6 @@ interface BookingSelection {
 })
 export class RoomAvailability {
   private readonly rooms = inject(RoomsService);
-  private readonly auth = inject(AuthService);
   private readonly injector = inject(Injector);
   private readonly builder = inject(FormBuilder);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
@@ -115,19 +113,13 @@ export class RoomAvailability {
   }
 
   protected openBooking(room: Room, slot: AvailabilitySlot, trigger: HTMLButtonElement): void {
-    const user = this.auth.user();
-    if (user) {
-      this.booking.set({ room, slot, bookedBy: user.displayName, trigger });
-    }
+    this.booking.set({ room, slot, trigger });
   }
 
   protected closeBooking(): void {
     const trigger = this.booking()?.trigger;
     this.booking.set(null);
-    afterNextRender(() => {
-      const target = trigger?.isConnected ? trigger : this.heading()?.nativeElement;
-      target?.focus({ preventScroll: true });
-    }, { injector: this.injector });
+    restoreFocus(this.injector, trigger, () => this.heading()?.nativeElement);
   }
 
   protected refreshAvailability(): void {

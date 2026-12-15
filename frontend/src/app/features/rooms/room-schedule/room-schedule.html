@@ -35,7 +35,7 @@
           <p-button icon="pi pi-chevron-left directional-icon" [ariaLabel]="i18n.t('previousDay')" severity="secondary" [text]="true"
             [disabled]="date() === '0001-01-01'" (onClick)="changeDay(-1)" />
           <p-datepicker
-            inputId="schedule-date" [ariaLabel]="i18n.t('scheduleDate')" [dateFormat]="i18n.language() === 'ar' ? 'd MM yy' : 'dd M yy'"
+            inputId="schedule-date" [ariaLabel]="i18n.t('scheduleDate')" [dateFormat]="i18n.dateFormat()"
             [ngModel]="calendarDate()" [readonlyInput]="true" [showIcon]="true" iconDisplay="input"
             [style]="{ width: '100%' }" [inputStyle]="{ width: '100%', minWidth: '0', fontSize: '0.86rem' }"
             (ngModelChange)="pickDate($event)"
@@ -110,6 +110,6 @@
 }
 
 @if (slot(); as booking) {
-  <app-booking-form [room]="booking.room" [date]="booking.date" [bookedBy]="booking.bookedBy"
+  <app-booking-form [room]="booking.room" [date]="booking.date"
     (closed)="closeBooking()" (created)="onCreated($event)" (conflict)="loadSchedule()" />
 }

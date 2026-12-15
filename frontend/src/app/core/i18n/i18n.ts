@@ -1,4 +1,4 @@
-import { DOCUMENT, effect, inject, Injectable, signal } from '@angular/core';
+import { computed, DOCUMENT, effect, inject, Injectable, signal } from '@angular/core';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { Translation } from 'primeng/api';
 import { PrimeNG } from 'primeng/config';
@@ -51,6 +51,8 @@ export class I18n {
   private readonly pageTitle = signal<MessageKey | undefined>(undefined);
 
   readonly language = this.selectedLanguage.asReadonly();
+  /** PrimeNG date picker format: "5 مارس 2026" in Arabic, "05 Mar 2026" in English. */
+  readonly dateFormat = computed(() => this.language() === 'ar' ? 'd MM yy' : 'dd M yy');
 
   constructor() {
     const englishPrime = this.prime.translation;

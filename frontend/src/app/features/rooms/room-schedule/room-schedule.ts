@@ -1,6 +1,5 @@
 import {
-  afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, signal,
-  viewChild,
+  ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -11,18 +10,18 @@ import { DatePicker } from 'primeng/datepicker';
 import { BehaviorSubject, combineLatest, finalize, interval, map, of, switchMap } from 'rxjs';
 import { ApiError, asApiError } from '../../../core/api/api-error';
 import { loadState, LoadState } from '../../../core/api/load-state';
-import { AuthService } from '../../../core/auth/auth.service';
 import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
+import { restoreFocus } from '../../../shared/focus/restore-focus';
 import { Loading } from '../../../shared/loading/loading';
-import { Room } from '../../rooms/room.model';
-import { RoomsService } from '../../rooms/rooms.service';
-import { Booking } from '../booking.model';
-import { BookingsService } from '../bookings.service';
-import { BookingForm } from '../booking-form/booking-form';
+import { BookingForm } from '../../bookings/booking-form/booking-form';
+import { Booking } from '../../bookings/booking.model';
+import { BookingsService } from '../../bookings/bookings.service';
 import {
   dateKey, datePickerValue, formatBookingTime, formatDay, initialBookingTimes, isDateKey, moveDay, officeToday,
-} from '../office-time';
+} from '../../bookings/office-time';
+import { Room } from '../room.model';
+import { RoomsService } from '../rooms.service';
 
 const loadingRooms: LoadState<readonly Room[]> = { status: 'loading' };
 const loadingSchedule: LoadState<readonly Booking[]> = { status: 'loading' };
@@ -39,13 +38,11 @@ export class RoomSchedule {
   private readonly router = inject(Router);
   private readonly rooms = inject(RoomsService);
   private readonly bookings = inject(BookingsService);
-  private readonly auth = inject(AuthService);
   private readonly confirmations = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly dayHeading = viewChild<ElementRef<HTMLElement>>('dayHeading');
-  private bookingTrigger?: HTMLElement;
 
   private readonly reloadRooms = new BehaviorSubject<void>(undefined);
   private readonly reloadSchedule = new BehaviorSubject<void>(undefined);
@@ -96,7 +93,7 @@ export class RoomSchedule {
     }
     return initialBookingTimes(this.date(), this.now()) !== null;
   });
-  protected readonly slot = signal<{ room: Room; date: string; bookedBy: string } | null>(null);
+  protected readonly slot = signal<{ room: Room; date: string; trigger: HTMLElement } | null>(null);
   protected readonly cancelling = signal<number | null>(null);
   protected readonly cancelError = signal<ApiError | null>(null);
   protected readonly formatDay = formatDay;
@@ -134,24 +131,22 @@ export class RoomSchedule {
 
   protected openBooking(room: Room, event: MouseEvent): void {
     const date = this.date();
-    const user = this.auth.user();
-    if (user && initialBookingTimes(date)) {
-      this.bookingTrigger = event.currentTarget as HTMLElement;
-      this.slot.set({ room, date, bookedBy: user.displayName });
+    if (initialBookingTimes(date)) {
+      this.slot.set({ room, date, trigger: event.currentTarget as HTMLElement });
     } else {
+      // The office closed for the day while the page was open: refresh so "New booking" disables.
       this.loadSchedule();
     }
   }
 
   protected closeBooking(): void {
+    const trigger = this.slot()?.trigger;
     this.slot.set(null);
-    this.focusAfterRender(this.bookingTrigger);
-    this.bookingTrigger = undefined;
+    this.focusAfterRender(trigger);
   }
 
   protected onCreated(booking: Booking): void {
     this.slot.set(null);
-    this.bookingTrigger = undefined;
     this.loadSchedule();
     this.messages.add({ severity: 'success', summary: this.i18n.t('bookingCreated'), detail: booking.title });
     this.focusAfterRender();
@@ -195,11 +190,6 @@ export class RoomSchedule {
   }
 
   private focusAfterRender(trigger?: HTMLElement): void {
-    afterNextRender(() => {
-      const focusTarget = trigger?.isConnected && !trigger.matches(':disabled')
-        ? trigger
-        : this.dayHeading()?.nativeElement;
-      focusTarget?.focus({ preventScroll: true });
-    }, { injector: this.injector });
+    restoreFocus(this.injector, trigger, () => this.dayHeading()?.nativeElement);
   }
 }

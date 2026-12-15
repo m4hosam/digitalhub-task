@@ -44,7 +44,8 @@ public sealed class BookingService(IBookingRepository repository, ICurrentUser c
     public Task<BookingResponse> CreateAsync(
         int roomId, string title, DateTimeOffset startTime, DateTimeOffset endTime, CancellationToken cancellationToken)
     {
-        GetCurrentUserId();
+        // Fail fast for anonymous callers. ApplicationDbContext stamps CreatedBy from the same user on save.
+        EnsureAuthenticated();
         ValidateBookingTime(startTime, endTime);
 
         return repository.CreateIfAvailableAsync(new Booking
@@ -54,6 +55,22 @@ public sealed class BookingService(IBookingRepository repository, ICurrentUser c
             StartTimeUtc = startTime.UtcDateTime,
             EndTimeUtc = endTime.UtcDateTime
         }, cancellationToken);
+    }
+
+    public async Task CancelAsync(int id, CancellationToken cancellationToken)
+    {
+        var ownerId = GetCurrentUserId();
+        if (await repository.DeleteOwnedAsync(id, ownerId, cancellationToken))
+        {
+            return;
+        }
+
+        if (await repository.BookingExistsAsync(id, cancellationToken))
+        {
+            throw new ForbiddenException(ErrorKeys.BookingCancellationForbidden, "The current user did not create this booking.");
+        }
+
+        throw new NotFoundException(ErrorKeys.BookingNotFound);
     }
 
     private void ValidateBookingTime(DateTimeOffset startTime, DateTimeOffset endTime)
@@ -83,21 +100,7 @@ public sealed class BookingService(IBookingRepository repository, ICurrentUser c
         }
     }
 
-    public async Task CancelAsync(int id, CancellationToken cancellationToken)
-    {
-        var ownerId = GetCurrentUserId();
-        if (await repository.DeleteOwnedAsync(id, ownerId, cancellationToken))
-        {
-            return;
-        }
-
-        if (await repository.BookingExistsAsync(id, cancellationToken))
-        {
-            throw new ForbiddenException(ErrorKeys.BookingCancellationForbidden, "The current user did not create this booking.");
-        }
-
-        throw new NotFoundException(ErrorKeys.BookingNotFound);
-    }
+    private void EnsureAuthenticated() => _ = GetCurrentUserId();
 
     private string GetCurrentUserId() => currentUser.Id ??
         throw new AuthenticationException(ErrorKeys.AuthenticationRequired, "A booking requires an authenticated user.");

@@ -72,6 +72,9 @@ export class RoomSchedule {
     }
     return state.data.find((room) => room.id === Number(id));
   });
+  // Reload the schedule when the room or date changes, or when loadSchedule() is called.
+  // Each result is tagged with the selection it was requested for, so `schedule` shows
+  // "loading" instead of a previous day's bookings while the new request is in flight.
   private readonly selection = computed(() => ({ roomId: this.room()?.id, date: this.date() }));
   private readonly scheduleResult = toSignal(
     combineLatest([toObservable(this.selection), this.reloadSchedule]).pipe(

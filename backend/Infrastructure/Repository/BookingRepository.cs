@@ -64,8 +64,7 @@ internal sealed class BookingRepository(ApplicationDbContext database) : IBookin
             await transaction!.CommitAsync(cancellationToken);
             return created;
         }
-        catch (Exception exception) when ((exception is DbUpdateException ? exception.InnerException : exception)
-            is SqliteException { SqliteErrorCode: SqliteBusy or SqliteLocked })
+        catch (Exception exception) when (IsSqliteLockError(exception))
         {
             throw new ServiceUnavailableException(ErrorKeys.ServiceUnavailable,
                 "SQLite could not acquire a write lock for the booking.", exception);
@@ -82,6 +81,11 @@ internal sealed class BookingRepository(ApplicationDbContext database) : IBookin
 
     public Task<bool> BookingExistsAsync(int id, CancellationToken cancellationToken) =>
         database.Bookings.AnyAsync(booking => booking.Id == id, cancellationToken);
+
+    // EF Core wraps errors raised by SaveChanges in DbUpdateException; queries throw SqliteException directly.
+    private static bool IsSqliteLockError(Exception exception) =>
+        (exception is DbUpdateException ? exception.InnerException : exception)
+            is SqliteException { SqliteErrorCode: SqliteBusy or SqliteLocked };
 
     private IQueryable<Booking> OverlappingBookings(DateTime startTimeUtc, DateTime endTimeUtc) =>
         database.Bookings.Where(booking => booking.StartTimeUtc < endTimeUtc && booking.EndTimeUtc > startTimeUtc);

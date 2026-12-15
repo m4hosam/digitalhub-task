@@ -62,6 +62,7 @@ export class RoomAvailability {
   protected readonly i18n = inject(I18n);
   protected readonly formatDay = formatDay;
   protected readonly earliestDate = datePickerValue(this.today);
+  /** Matches the API's int.MaxValue limit for minimumCapacity. */
   protected readonly maximumCapacity = 2_147_483_647;
   protected readonly form = this.builder.group({
     date: this.builder.control<Date | null>(
@@ -76,6 +77,8 @@ export class RoomAvailability {
   protected readonly timeError = signal<BookingTimeError | null>(null);
   protected readonly booking = signal<BookingSelection | null>(null);
   protected readonly confirmation = signal<{ title: string; room: Room; date: string } | null>(null);
+  // Searches run only on submit. Editing any field emits null, which cancels an in-flight
+  // search and clears results so they never describe a slot other than the one in the form.
   protected readonly result = toSignal(merge(
     this.submitted,
     this.form.valueChanges.pipe(tap(() => this.timeError.set(null)), map(() => null)),

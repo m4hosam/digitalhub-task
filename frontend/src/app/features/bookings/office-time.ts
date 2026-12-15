@@ -36,6 +36,10 @@ export function dateKey(date: Date): string {
   return `${year}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/**
+ * Converts a yyyy-MM-dd key to a local Date for the date picker. Noon keeps the day stable
+ * across daylight-saving shifts; setFullYear avoids the Date constructor mapping years 0-99 to 19xx.
+ */
 export function datePickerValue(key: string): Date {
   const [year, month, day] = key.split('-').map(Number);
   const date = new Date(0);
@@ -44,6 +48,7 @@ export function datePickerValue(key: string): Date {
   return date;
 }
 
+/** True for a real calendar date in yyyy-MM-dd form (year 0000 excluded; round-trip rejects e.g. 2026-02-30). */
 export function isDateKey(key: string | null): key is string {
   return !!key && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(key) && dateKey(datePickerValue(key)) === key;
 }

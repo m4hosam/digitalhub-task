@@ -55,6 +55,24 @@
   </div>
 </form>
 
+@if (confirmation(); as confirmed) {
+  <section class="booking-confirmation" aria-labelledby="confirmation-heading">
+    <div class="confirmation-copy">
+      <h2 #confirmationHeading id="confirmation-heading" tabindex="-1" aria-describedby="confirmation-details">
+        <i class="pi pi-check-circle" aria-hidden="true"></i> {{ i18n.t('bookingCreated') }}
+      </h2>
+      <p id="confirmation-details">
+        <strong><bdi>{{ confirmed.title }}</bdi></strong>
+        <span><bdi>{{ confirmed.room.name }}</bdi> · {{ formatDay(confirmed.date, i18n.language()) }}</span>
+      </p>
+    </div>
+    <a pButton class="confirmation-link" [routerLink]="['/rooms', confirmed.room.id, 'schedule']"
+      [queryParams]="{ date: confirmed.date }" [attr.aria-label]="i18n.t('viewRoomSchedule', confirmed.room.name)">
+      {{ i18n.t('viewSchedule') }} <i class="pi pi-arrow-right directional-icon" aria-hidden="true"></i>
+    </a>
+  </section>
+}
+
 @if (result(); as match) {
   <section class="search-results" aria-labelledby="availability-results">
     @let state = match.state;

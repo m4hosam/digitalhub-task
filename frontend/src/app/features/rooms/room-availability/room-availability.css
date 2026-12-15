@@ -8,6 +8,24 @@ h1 { margin: 0 0 1.3rem; font-size: clamp(2rem, 5vw, 3.65rem); line-height: 1.05
 .search-fields { display: grid; align-items: start; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 1rem; }
 .search-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
 
+.booking-confirmation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin-top: 1.15rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: var(--mist);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.confirmation-copy { min-width: 0; overflow-wrap: anywhere; }
+.confirmation-copy h2 { display: flex; align-items: center; gap: 0.45rem; color: var(--green); font-size: 1.2rem; }
+.confirmation-copy p { display: grid; gap: 0.2rem; margin: 0.45rem 0 0; }
+.confirmation-copy span { color: var(--muted); font-size: 0.86rem; }
+.confirmation-link { text-decoration: none; }
+
 .search-results { margin-top: clamp(1.65rem, 4.1vw, 2.75rem); }
 .search-results header { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .search-results header span { color: var(--muted); font-size: 0.83rem; }

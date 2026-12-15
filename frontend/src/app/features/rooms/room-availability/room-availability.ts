@@ -4,8 +4,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { Button } from 'primeng/button';
+import { Button, ButtonDirective } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
 import { InputText } from 'primeng/inputtext';
 import { map, merge, of, Subject, switchMap, tap } from 'rxjs';
@@ -17,7 +16,7 @@ import { Loading } from '../../../shared/loading/loading';
 import { BookingForm } from '../../bookings/booking-form/booking-form';
 import { Booking } from '../../bookings/booking.model';
 import {
-  bookingInstant, BookingTimeError, BookingTimes, dateKey, datePickerValue, initialBookingTimes, isDateKey,
+  bookingInstant, BookingTimeError, BookingTimes, dateKey, datePickerValue, formatDay, initialBookingTimes, isDateKey,
   moveDay, officeToday, openingTime, validateBookingTime,
 } from '../../bookings/office-time';
 import { RoomGrid } from '../room-grid/room-grid';
@@ -39,7 +38,7 @@ interface BookingSelection {
 
 @Component({
   selector: 'app-room-availability',
-  imports: [ReactiveFormsModule, RouterLink, Button, DatePicker, InputText, ErrorMessage, Loading, RoomGrid, BookingForm],
+  imports: [ReactiveFormsModule, RouterLink, Button, ButtonDirective, DatePicker, InputText, ErrorMessage, Loading, RoomGrid, BookingForm],
   templateUrl: './room-availability.html',
   styleUrl: './room-availability.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,16 +46,17 @@ interface BookingSelection {
 export class RoomAvailability {
   private readonly rooms = inject(RoomsService);
   private readonly auth = inject(AuthService);
-  private readonly messages = inject(MessageService);
   private readonly injector = inject(Injector);
   private readonly builder = inject(FormBuilder);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly confirmationHeading = viewChild<ElementRef<HTMLElement>>('confirmationHeading');
   private readonly submitted = new Subject<AvailabilitySlot | null>();
   private readonly now = new Date();
   private readonly today = officeToday(this.now);
   private readonly todayTimes = initialBookingTimes(this.today, this.now);
 
   protected readonly i18n = inject(I18n);
+  protected readonly formatDay = formatDay;
   protected readonly earliestDate = datePickerValue(this.today);
   protected readonly maximumCapacity = 2_147_483_647;
   protected readonly form = this.builder.group({
@@ -71,6 +71,7 @@ export class RoomAvailability {
   });
   protected readonly timeError = signal<BookingTimeError | null>(null);
   protected readonly booking = signal<BookingSelection | null>(null);
+  protected readonly confirmation = signal<{ title: string; room: Room; date: string } | null>(null);
   protected readonly result = toSignal(merge(
     this.submitted,
     this.form.valueChanges.pipe(tap(() => this.timeError.set(null)), map(() => null)),
@@ -130,8 +131,14 @@ export class RoomAvailability {
   }
 
   protected onCreated(booking: Booking): void {
-    this.refreshAvailability();
-    this.closeBooking();
-    this.messages.add({ severity: 'success', summary: this.i18n.t('bookingCreated'), detail: booking.title });
+    const selected = this.booking();
+    if (!selected) {
+      return;
+    }
+
+    this.confirmation.set({ title: booking.title, room: selected.room, date: selected.slot.date });
+    this.booking.set(null);
+    this.submitted.next(selected.slot);
+    afterNextRender(() => this.confirmationHeading()?.nativeElement.focus(), { injector: this.injector });
   }
 }

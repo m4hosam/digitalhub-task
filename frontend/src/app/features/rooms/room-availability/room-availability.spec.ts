@@ -76,7 +76,7 @@ describe('Room availability', () => {
     expect(harness.routeNativeElement?.querySelector('app-room-grid')?.textContent).toContain('Nile');
   });
 
-  it('books from the results with the selected date and times and refreshes the same search', async () => {
+  it('refreshes availability after booking and links the confirmation to the booked schedule', async () => {
     const harness = await RouterTestingHarness.create();
     await openAsAlice(harness, http, '/rooms/availability');
     const view = harness.routeNativeElement!;
@@ -128,15 +128,43 @@ describe('Room availability', () => {
     }, { status: 409, statusText: 'Conflict' });
     flushSearch([lotus]);
     expect(nileForm.textContent).toContain('This room is already booked for that time.');
+    expect(view.querySelector('.booking-confirmation')).toBeNull();
     nileForm.querySelector<HTMLButtonElement>('.form-actions button[type="button"]')!.click();
     harness.detectChanges();
 
-    submitBooking(openBooking('Lotus'), lotus.id).flush({
-      data: { id: 12, roomId: lotus.id, title: 'Sprint planning', bookedBy: 'Alice', startTime, endTime }, error: null,
-    }, { status: 201, statusText: 'Created' });
+    const booked = {
+      id: 12, roomId: lotus.id, title: 'Sprint planning', bookedBy: 'Alice', startTime, endTime,
+      createdAt: '2027-05-31T21:30:00Z', canCancel: true,
+    };
+    submitBooking(openBooking('Lotus'), lotus.id).flush({ data: booked, error: null }, {
+      status: 201, statusText: 'Created',
+    });
+    harness.detectChanges();
+    const confirmation = view.querySelector('.booking-confirmation')!;
+    expect(confirmation.textContent).toContain('Room booked');
+    expect(confirmation.textContent).toContain('Sprint planning');
+    expect(confirmation.textContent).toContain('Lotus');
+    expect(confirmation.textContent).toContain('3 June 2027');
     flushSearch([]);
     expect(view.querySelector('.booking-form')).toBeNull();
     expect(view.textContent).toContain('No rooms match');
+
+    const scheduleLink = confirmation.querySelector<HTMLAnchorElement>('a')!;
+    expect(scheduleLink.textContent).toContain('View schedule');
+    expect(scheduleLink.getAttribute('href')).toBe('/rooms/4/schedule?date=2027-06-03');
+    scheduleLink.click();
+    const rooms = await vi.waitFor(() => {
+      harness.detectChanges();
+      return http.expectOne(apiUrl('/rooms'));
+    });
+    rooms.flush({ data: [nile, lotus], error: null });
+    const schedule = await vi.waitFor(() => {
+      harness.detectChanges();
+      return http.expectOne(apiUrl('/rooms/4/bookings?date=2027-06-03'));
+    });
+    schedule.flush({ data: [booked], error: null });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('.booking-info')?.textContent).toContain('Sprint planning');
   });
 });
 

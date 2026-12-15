@@ -9,14 +9,19 @@ describe('Room availability', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2027-05-31T21:30:00Z'));
+    const now = Date.parse('2027-05-31T21:30:00Z');
+    // The lazy-loaded TZDate reads the native Date prototype when it initializes.
+    vi.stubGlobal('Date', new Proxy(Date, {
+      construct(target, args, newTarget) {
+        return Reflect.construct(target, args.length ? args : [now], newTarget);
+      },
+    }));
     TestBed.configureTestingModule({ providers: [appConfig.providers, provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    vi.useRealTimers();
+    vi.unstubAllGlobals();
     http.verify();
   });
 

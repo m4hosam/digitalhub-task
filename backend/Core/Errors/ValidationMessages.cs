@@ -11,8 +11,6 @@ public static class ValidationMessages
     public static string MaxLength => Pack(nameof(MaxLength));
     public static string Length => Pack(nameof(Length));
     public static string UsernameFormat => Pack(nameof(UsernameFormat));
-    public static string SortDirection => Pack(nameof(SortDirection));
-    public static string PageOffset => Pack(nameof(PageOffset));
     public static string InvalidValue => Pack(nameof(InvalidValue));
     public static string BookingTimestamp => Pack(nameof(BookingTimestamp));
     public static string RequestBodyRequired => Pack(nameof(RequestBodyRequired));

@@ -1,6 +1,6 @@
 namespace Core.Entities.Bookings;
 
-public sealed class Booking : TransactionEntityBase
+public sealed class Booking : AuditedEntity<int>
 {
     public const int MaxTitleLength = 200;
 

@@ -21,32 +21,32 @@ Configure `Cors:AllowedOrigins` for browser clients on a different origin. [Fron
 
 | Project | Responsibilities | Project references |
 | --- | --- | --- |
-| `Core` | Entities, DTOs, filters, repository contracts, exceptions, and error translations | None |
+| `Core` | Entities, DTOs, repository contracts, exceptions, and error translations | None |
 | `Infrastructure` | SQLite, EF Core mappings, repositories, auditing, and migrations | `Core` |
-| `Services` | Business rules, mapping, query filters and sorting, and feature services | `Core` |
-| `WebApi` | Controllers, dependency injection, and HTTP responses | `Core`, `Infrastructure`, `Services` |
+| `Services` | Business rules and feature services | `Core` |
+| `WebApi` | Controllers, request models, authentication, dependency injection, and HTTP responses | `Core`, `Infrastructure`, `Services` |
 
 ### Add a feature
 
-1. **Define the entity and key.** Put the entity under `Core/Entities/<Feature>/`. Use `TransactionEntityBase` for a database-generated integer ID or `TransactionEntityBaseString` for an application-assigned string ID. For string keys, set `ValueGeneratedNever()` in the EF mapping and assign the ID during creation. Carry the same key type through the repository, service, and controller.
-2. **Define the models and filters.** Put the read and write DTOs under `Core/Models/<Feature>/` and the query model under `Core/FilterParamsModels/<Feature>/`. Implement `IEntityModel<TKey>` on the read DTO and expose `Version` for clients that edit or delete records. Put editable fields in the write DTO and derive the query model from `BaseFilterParams`. Add an optional lookup DTO when a smaller projection is useful.
+The booking feature is the reference: [BookingService](Services/Bookings/BookingService.cs), [IBookingRepository](Core/Repositories/IBookingRepository.cs), [BookingRepository](Infrastructure/Repository/BookingRepository.cs), and the [controllers](WebApi/Controllers/Bookings/).
+
+1. **Define the entity.** Put it under `Core/Entities/<Feature>/`. Derive from `AuditedEntity<TKey>` when the record needs creation and update audit fields, as `Booking` does with `AuditedEntity<int>`. Use a plain class for reference data such as `Room`.
+2. **Define the response DTOs.** Put them under `Core/Models/<Feature>/`. Never return entities from controllers.
 3. **Map the entity.** Add a `DbSet<TEntity>` to `ApplicationDbContext` and an `IEntityTypeConfiguration<TEntity>` under `Infrastructure/Persistence/Configuration/`. The context discovers configurations in the Infrastructure assembly. Use a plain SQLite table name and configure keys, relationships, indexes, and delete behavior for the feature. [DbContext](Infrastructure/Persistence/Data/ApplicationDbContext.cs)
-4. **Implement and register the service.** Extend `IGenericService<TKey, TRead, TWrite, TFilter>` with feature-specific operations. Derive from `GenericService<TEntity, TKey, TRead, TWrite, TFilter>` and inject `IGenericRepository<TEntity, TKey>`. Supply a read projection and its compiled mapping, then implement `CreateEntity` and `ApplyUpdate`. Use `ValidateWriteAsync` for business rules and override `ApplyFilters` and `ApplySorting` for query options the feature supports. Register the interface and implementation with `AddScoped` in `ServiceExtensions`. [Service registration](Services/DependencyInjection/ServiceExtensions.cs)
-5. **Expose the controller.** Give the concrete controller an explicit route and derive it from `GenericBaseController<TKey, TRead, TWrite, TService, TFilter>` for CRUD. Wrap custom endpoint results with `ApiResponse<T>.Success(result)` and document the HTTP status and response type in OpenAPI metadata. Apply the feature's authorization policies in WebApi. [Generic controller](WebApi/Controllers/GenericBase/GenericBaseController.cs)
-6. **Generate and apply a migration** when the persistence model changes. Review the generated migration and snapshot before applying it.
+4. **Add the repository.** Declare a feature-specific contract under `Core/Repositories/` and implement it under `Infrastructure/Repository/`. Read queries use no tracking and project into DTOs. Register it in [Infrastructure dependency injection](Infrastructure/DependencyInjection.cs).
+5. **Add the service.** Put business rules in a service under `Services/<Feature>/` and register it in [ServiceExtensions](Services/DependencyInjection/ServiceExtensions.cs). Throw exceptions from `Core/Exceptions/` with an error key for expected failures.
+6. **Expose the controller.** Keep it thin: bind and validate the request model, call the service, and wrap the result with `ApiResponse<T>.Success(result)`. Document the HTTP status and response type in OpenAPI metadata, and apply the feature's authorization.
+7. **Generate and apply a migration** when the persistence model changes. Review the generated migration and snapshot before applying it.
 
 ```sh
 dotnet ef migrations add AddYourFeature --project Infrastructure --startup-project WebApi --output-dir Persistence/Migrations
 dotnet ef database update --project Infrastructure --startup-project WebApi
 ```
 
-### Reads, writes, and concurrency
+### Auditing and concurrency
 
-- Keep filters and projections translatable to SQL. Read queries use no tracking and project into DTOs. Sort fields are explicitly allowed by the service. The repository adds the ID as a tie-breaker for paging.
-- List and lookup actions that use the shared paging model accept `pageNumber`, `pageSize`, `orderBy`, and `sortDir`. The defaults are page 1, 10 items, and ascending ID. Page size is capped at 100.
-- `ApplicationDbContext` sets UTC audit timestamps and captures the authenticated actor ID when available. It generates a new `Guid` version for inserts and modified records. Creation audit fields are preserved on update.
-- Send the current `data.version` in the `version` query parameter on updates and deletes. The service checks it, and EF Core checks the tracked version when saving. A stale write returns `409 Conflict` with `error.messageKey` set to `stale_version`.
-- `CreateRangeAsync` and `UpdateRangeAsync` are service methods. Updates take an ID and version per item and reject duplicate IDs. The service saves the batch as one unit.
+- `ApplicationDbContext` sets UTC audit timestamps on `AuditedEntity` records and captures the authenticated user ID as `CreatedBy` and `UpdatedBy`. It generates a new `Guid` version for inserts and modified records. Creation audit fields are preserved on update.
+- A new booking is checked for overlaps and inserted inside one SQLite write transaction, so concurrent requests for the same slot cannot both succeed.
 
 ## HTTP response format
 
@@ -54,38 +54,26 @@ Both top-level properties are always present in JSON API responses.
 
 | Outcome | HTTP status | `data` | `error` |
 | --- | --- | --- | --- |
-| Read or update | `200 OK` | DTO or page | `null` |
-| Create | `201 Created` with a `Location` header | Created DTO | `null` |
+| Read | `200 OK` | DTO or list | `null` |
+| Create | `201 Created` | Created DTO | `null` |
 | Delete | `200 OK` | `null` | `null` |
 | Failure | Appropriate `4xx` or `5xx` | `null` | Error object |
 
-A paged lookup returns the list and its pagination metadata.
-
-```json
-{
-  "data": {
-    "list": [{ "id": 1, "name": "Example" }],
-    "paginationInfo": { "currentPage": 1, "pageSize": 10, "totalPages": 1, "totalItems": 1 }
-  },
-  "error": null
-}
-```
-
-An unsupported sort field returns both languages with a single `messageKey`.
+A failure returns both languages with a single `messageKey`.
 
 ```json
 {
   "data": null,
   "error": {
-    "messageKey": "invalid_sort_field",
-    "messageEn": "The requested sort field is not supported.",
-    "messageAr": "حقل الفرز المطلوب غير مدعوم.",
+    "messageKey": "booking_overlap",
+    "messageEn": "This room already has a booking that overlaps the requested time.",
+    "messageAr": "يوجد حجز لهذه الغرفة يتداخل مع الوقت المطلوب.",
     "traceId": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-00"
   }
 }
 ```
 
-`error.details` is optional. Each field maps to an array of validation messages, each with `messageEn` and `messageAr`. For example, a page-size error exposes both strings at `error.details.PageSize[0]`. Use `messageKey` for client-side behavior and `traceId` to correlate a response with server logs.
+`error.details` is optional. Each field maps to an array of validation messages, each with `messageEn` and `messageAr`. For example, a request without a title returns its message pair under the title field. Use `messageKey` for client-side behavior and `traceId` to correlate a response with server logs.
 
 ### Where errors are formatted
 
@@ -124,12 +112,12 @@ For example, a feature with a rule that prevents editing locked records can use 
 
 ### Add a field validation message
 
-For a validation attribute, add both templates in one catalog entry and expose the message through a public static string property on `ValidationMessages`. Use the property name as the catalog key. Set the attribute's `ErrorMessageResourceType` to `typeof(ValidationMessages)` and its `ErrorMessageResourceName` to the property name. Preserve format placeholders in both templates. [Error catalog](Core/Errors/ErrorMessages.cs) · [Validation messages](Core/Errors/ValidationMessages.cs) · [Paging filters](Core/FilterParamsModels/PagingAndSortingParams.cs)
+For a validation attribute, add both templates in one catalog entry and expose the message through a public static string property on `ValidationMessages`. Use the property name as the catalog key. Set the attribute's `ErrorMessageResourceType` to `typeof(ValidationMessages)` and its `ErrorMessageResourceName` to the property name. Preserve format placeholders in both templates. [Error catalog](Core/Errors/ErrorMessages.cs) · [Validation messages](Core/Errors/ValidationMessages.cs)
 
 Business rules that produce field-specific errors can pass an `IReadOnlyDictionary<string, ErrorTranslation[]>` to `BusinessValidationException`. The API uses the same field detail format for those errors. [BusinessValidationException](Core/Exceptions/BusinessValidationException.cs)
 
 ## Verify a feature
 
 - Build the solution and apply migrations against a fresh SQLite database.
-- Exercise create, read, list, update, and delete. Check paging, supported sort fields, and a stale update or delete.
+- Exercise each endpoint, including the failure cases for every business rule.
 - Check the `{data, error}` response for success and failure. Verify that summaries and validation details contain both languages without an `Accept-Language` header.

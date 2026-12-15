@@ -14,27 +14,6 @@ public static class ErrorMessages
             [ErrorKeys.ValidationFailed] = new(
                 "One or more values are invalid.",
                 "قيمة واحدة أو أكثر غير صالحة."),
-            [ErrorKeys.InvalidSortField] = new(
-                "The requested sort field is not supported.",
-                "حقل الفرز المطلوب غير مدعوم."),
-            [ErrorKeys.VersionRequired] = new(
-                "Supply the current record version.",
-                "أرسل الإصدار الحالي للسجل."),
-            [ErrorKeys.DuplicateId] = new(
-                "Each record may appear only once in an update.",
-                "يمكن إدراج كل سجل مرة واحدة فقط في طلب التحديث."),
-            [ErrorKeys.RecordNotFound] = new(
-                "The requested record was not found.",
-                "لم يتم العثور على السجل المطلوب."),
-            [ErrorKeys.StaleVersion] = new(
-                "The record changed. Reload it and try again.",
-                "تغيّر السجل. أعد تحميله وحاول مرة أخرى."),
-            [ErrorKeys.DuplicateRecord] = new(
-                "A record with the same unique values already exists.",
-                "يوجد بالفعل سجل بالقيم الفريدة نفسها."),
-            [ErrorKeys.RelatedRecordConflict] = new(
-                "The operation conflicts with a related record.",
-                "تتعارض العملية مع سجل مرتبط."),
             [ErrorKeys.AuthenticationRequired] = new(
                 "Sign in to continue.",
                 "سجّل الدخول للمتابعة."),
@@ -132,12 +111,6 @@ public static class ErrorMessages
             [nameof(ValidationMessages.UsernameFormat)] = new(
                 "Use 3–32 letters, digits, dots, underscores, or hyphens, starting with a letter or digit.",
                 "استخدم من 3 إلى 32 حرفًا لاتينيًا أو رقمًا أو نقطة أو شرطة سفلية أو شرطة، وابدأ بحرف أو رقم."),
-            [nameof(ValidationMessages.SortDirection)] = new(
-                "Use asc for ascending or desc for descending.",
-                "استخدم asc للفرز التصاعدي أو desc للفرز التنازلي."),
-            [nameof(ValidationMessages.PageOffset)] = new(
-                "The page offset is too large.",
-                "إزاحة الصفحة تتجاوز الحد المسموح به."),
             [nameof(ValidationMessages.InvalidValue)] = new(
                 "Enter a valid value.",
                 "أدخل قيمة صالحة."),

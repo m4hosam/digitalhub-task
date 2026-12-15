@@ -24,7 +24,6 @@ public static class DependencyInjection
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(sqlite.ConnectionString));
-        services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
         services.AddScoped<IBookingRepository, BookingRepository>();
         return services;
     }

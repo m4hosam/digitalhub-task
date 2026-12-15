@@ -170,40 +170,28 @@ dotnet ef database update --project Infrastructure --startup-project WebApi
 
 Every JSON API response includes both `data` and `error`. Successful responses set `error` to `null`. A successful delete returns `200 OK` with `{"data":null,"error":null}`.
 
-A paged lookup returns its results and pagination metadata in `data`.
-
-```json
-{
-  "data": {
-    "list": [{ "id": 1, "name": "Example" }],
-    "paginationInfo": { "currentPage": 1, "pageSize": 10, "totalPages": 1, "totalItems": 1 }
-  },
-  "error": null
-}
-```
-
-Failures keep their HTTP status and return `data: null` with an `error` object. Use `error.messageKey` for client-side handling and `error.traceId` to correlate the response with server logs.
+Failures keep their HTTP status and return `data: null` with an `error` object. Use `error.messageKey` for client-side handling and `error.traceId` to correlate the response with server logs. For example, booking a slot that is already taken returns `409 Conflict`.
 
 ```json
 {
   "data": null,
   "error": {
-    "messageKey": "record_not_found",
-    "messageEn": "The requested record was not found.",
-    "messageAr": "لم يتم العثور على السجل المطلوب.",
+    "messageKey": "booking_overlap",
+    "messageEn": "This room already has a booking that overlaps the requested time.",
+    "messageAr": "يوجد حجز لهذه الغرفة يتداخل مع الوقت المطلوب.",
     "traceId": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-00"
   }
 }
 ```
 
-For validation failures, `error.details` maps each field name to an array of message pairs. A page size of 101 produces the following detail map for an endpoint that uses the shared paging model.
+For validation failures, `error.messageKey` is `validation_failed` and `error.details` maps each field name to an array of message pairs. A title longer than 200 characters produces the following detail map.
 
 ```json
 {
-  "PageSize": [
+  "title": [
     {
-      "messageEn": "Enter a value between 1 and 100.",
-      "messageAr": "أدخل قيمة بين 1 و100."
+      "messageEn": "Enter no more than 200 characters.",
+      "messageAr": "أدخل 200 حرفًا بحد أقصى."
     }
   ]
 }

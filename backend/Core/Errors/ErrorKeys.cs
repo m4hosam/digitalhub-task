@@ -4,13 +4,6 @@ public static class ErrorKeys
 {
     public const string InvalidRequest = "invalid_request";
     public const string ValidationFailed = "validation_failed";
-    public const string InvalidSortField = "invalid_sort_field";
-    public const string VersionRequired = "version_required";
-    public const string DuplicateId = "duplicate_id";
-    public const string RecordNotFound = "record_not_found";
-    public const string StaleVersion = "stale_version";
-    public const string DuplicateRecord = "duplicate_record";
-    public const string RelatedRecordConflict = "related_record_conflict";
     public const string AuthenticationRequired = "authentication_required";
     public const string InvalidCredentials = "invalid_credentials";
     public const string UsernameTaken = "username_taken";

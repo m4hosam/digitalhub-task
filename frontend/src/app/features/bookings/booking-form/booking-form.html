@@ -38,16 +38,10 @@
         @let invalid = control.touched && control.invalid;
         <div class="field time-field">
           <label [for]="'booking-' + field.name">{{ i18n.t(field.label) }}</label>
-          <p-datepicker [inputId]="'booking-' + field.name" [formControlName]="field.name"
-            [timeOnly]="true" hourFormat="24" dataType="string" appendTo="body"
-            [showIcon]="true" icon="pi pi-clock" [iconAriaLabel]="i18n.t(field.pickerLabel)"
-            [showOnFocus]="false" [keepInvalid]="true" [required]="true" [invalid]="invalid" [fluid]="true"
-            [pt]="{
-              pcInputText: { root: { 'aria-invalid': invalid, 'aria-describedby': invalid ? field.name + '-error' : null } },
-              panel: { 'aria-label': i18n.t(field.pickerLabel) }
-            }"
-            (input)="enterTime(field.name, $event)" (onSelect)="timeError.set(null)"
-            (onShow)="openTimePicker.set(field.name)" (onClose)="timePickerClosed(field.name)" />
+          <app-booking-time-picker [inputId]="'booking-' + field.name" [control]="control"
+            [pickerLabel]="i18n.t(field.pickerLabel)" [errorId]="invalid ? field.name + '-error' : null"
+            (edited)="timeError.set(null)"
+            (opened)="openTimePicker.set(field.name)" (closed)="timePickerClosed(field.name)" />
           @if (invalid) {
             <small [id]="field.name + '-error'" class="field-error">
               {{ i18n.t(control.hasError('required') ? field.required : 'invalidTimeFormat') }}

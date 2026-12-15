@@ -8,6 +8,7 @@
   @let dateInvalid = form.controls.date.touched && form.controls.date.invalid;
   @let capacityInvalid = form.controls.capacity.touched && form.controls.capacity.invalid;
   @let invalidTime = timeError();
+  @let timeErrorId = invalidTime ? 'availability-time-error' : null;
   @let loading = result()?.state?.status === 'loading';
 
   <div class="search-fields">
@@ -23,15 +24,13 @@
     </div>
     <div class="field">
       <label for="availability-start">{{ i18n.t('startTime') }}</label>
-      <input pInputText id="availability-start" type="time" formControlName="start" required
-        [invalid]="!!invalidTime" [attr.aria-invalid]="!!invalidTime"
-        [attr.aria-describedby]="invalidTime ? 'availability-time-error' : null">
+      <app-booking-time-picker inputId="availability-start" [control]="form.controls.start"
+        [pickerLabel]="i18n.t('chooseStartTime')" [errorId]="timeErrorId" />
     </div>
     <div class="field">
       <label for="availability-end">{{ i18n.t('endTime') }}</label>
-      <input pInputText id="availability-end" type="time" formControlName="end" required
-        [invalid]="!!invalidTime" [attr.aria-invalid]="!!invalidTime"
-        [attr.aria-describedby]="invalidTime ? 'availability-time-error' : null">
+      <app-booking-time-picker inputId="availability-end" [control]="form.controls.end"
+        [pickerLabel]="i18n.t('chooseEndTime')" [errorId]="timeErrorId" />
     </div>
     <div class="field">
       <label for="availability-capacity">{{ i18n.t('minimumCapacity') }}</label>

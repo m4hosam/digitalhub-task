@@ -14,6 +14,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
 import { Loading } from '../../../shared/loading/loading';
 import { BookingForm } from '../../bookings/booking-form/booking-form';
+import { BookingTimePicker } from '../../bookings/booking-time-picker/booking-time-picker';
 import { Booking } from '../../bookings/booking.model';
 import {
   bookingInstant, BookingTimeError, BookingTimes, dateKey, datePickerValue, formatDay, initialBookingTimes, isDateKey,
@@ -38,7 +39,10 @@ interface BookingSelection {
 
 @Component({
   selector: 'app-room-availability',
-  imports: [ReactiveFormsModule, RouterLink, Button, ButtonDirective, DatePicker, InputText, ErrorMessage, Loading, RoomGrid, BookingForm],
+  imports: [
+    ReactiveFormsModule, RouterLink, Button, ButtonDirective, DatePicker, InputText, ErrorMessage, Loading,
+    RoomGrid, BookingForm, BookingTimePicker,
+  ],
   templateUrl: './room-availability.html',
   styleUrl: './room-availability.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

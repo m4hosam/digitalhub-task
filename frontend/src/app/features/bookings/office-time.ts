@@ -5,6 +5,7 @@ const officeZone = 'Africa/Cairo';
 export const openingTime = '08:00';
 export const closingTime = '20:00';
 export const maximumDurationMinutes = 240;
+export const clockPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 const timeOptions: Intl.DateTimeFormatOptions = {
   timeZone: officeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -71,7 +72,7 @@ export function bookingInstant(key: string, time: string): Date {
 }
 
 export function timeMinutes(time: string): number {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+  if (!clockPattern.test(time)) {
     return Number.NaN;
   }
   const [hours, minutes] = time.split(':').map(Number);

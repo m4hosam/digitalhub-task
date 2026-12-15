@@ -3,7 +3,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AutoFocus } from 'primeng/autofocus';
 import { Button } from 'primeng/button';
-import { DatePicker } from 'primeng/datepicker';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
 import { finalize } from 'rxjs';
@@ -11,10 +10,11 @@ import { ApiError, asApiError } from '../../../core/api/api-error';
 import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
 import { Room } from '../../rooms/room.model';
+import { BookingTimePicker } from '../booking-time-picker/booking-time-picker';
 import { Booking } from '../booking.model';
 import { BookingsService } from '../bookings.service';
 import {
-  bookingInstant, BookingTimeError, BookingTimes, formatDay, initialBookingTimes, validateBookingTime,
+  bookingInstant, BookingTimeError, BookingTimes, clockPattern, formatDay, initialBookingTimes, validateBookingTime,
 } from '../office-time';
 
 const timeFields = [
@@ -22,12 +22,11 @@ const timeFields = [
   { name: 'end', label: 'endTime', pickerLabel: 'chooseEndTime', required: 'endTimeRequired' },
 ] as const;
 type TimeField = typeof timeFields[number]['name'];
-const clockPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const timeValidators = [Validators.required, Validators.pattern(clockPattern)];
 
 @Component({
   selector: 'app-booking-form',
-  imports: [ReactiveFormsModule, AutoFocus, Button, DatePicker, Dialog, InputText, ErrorMessage],
+  imports: [ReactiveFormsModule, AutoFocus, Button, BookingTimePicker, Dialog, InputText, ErrorMessage],
   templateUrl: './booking-form.html',
   styleUrl: './booking-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,22 +62,6 @@ export class BookingForm implements OnInit {
     if (times) {
       this.form.patchValue(times);
     }
-  }
-
-  protected enterTime(field: TimeField, event: Event): void {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement)) {
-      return;
-    }
-
-    const entered = input.value.trim()
-      .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-      .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
-    const time = /^\d:/.test(entered) ? entered.padStart(5, '0') : entered;
-    const control = this.form.controls[field];
-    control.setValue(time, { emitModelToViewChange: clockPattern.test(time) });
-    control.markAsDirty();
-    this.timeError.set(null);
   }
 
   protected timePickerClosed(field: TimeField): void {

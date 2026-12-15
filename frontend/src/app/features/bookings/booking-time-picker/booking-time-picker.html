@@ -1,0 +1,10 @@
+<p-datepicker [inputId]="inputId()" [formControl]="control()"
+  [timeOnly]="true" hourFormat="24" dataType="string" appendTo="body"
+  [showIcon]="true" icon="pi pi-clock" [iconAriaLabel]="pickerLabel()"
+  [showOnFocus]="false" [keepInvalid]="true" [required]="true" [invalid]="!!errorId()" [fluid]="true"
+  [pt]="{
+    pcInputText: { root: { 'aria-invalid': !!errorId(), 'aria-describedby': errorId() } },
+    panel: { 'aria-label': pickerLabel() }
+  }"
+  (input)="enterTime($event)" (onSelect)="edited.emit()"
+  (onShow)="opened.emit()" (onClose)="closed.emit()" />

@@ -53,9 +53,20 @@ describe('Room availability', () => {
     submit(form);
     harness.detectChanges();
     expect(form.textContent).toContain('End time must be after start time.');
+    expect(endTime.getAttribute('aria-describedby')).toBe('availability-time-error');
     http.expectNone((request) => request.url === availability);
 
-    fill(endTime, '09:30');
+    fill(endTime, '09:29');
+    const endPicker = form.querySelector<HTMLButtonElement>('button[aria-label="Choose end time"]')!;
+    endPicker.click();
+    harness.detectChanges();
+    const panel = document.body.querySelector<HTMLElement>('[role="dialog"][aria-label="Choose end time"]')!;
+    const incrementMinute = panel.querySelector<HTMLButtonElement>('.p-datepicker-minute-picker button')!;
+    incrementMinute.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    incrementMinute.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    expect(endTime.value).toBe('09:30');
+    endPicker.click();
+
     submit(form);
     const firstSearch = http.expectOne((request) => request.url === availability);
     expect(firstSearch.request.params.get('startTime')).toBe('2027-06-01T05:00:00.000Z');
@@ -101,8 +112,8 @@ describe('Room availability', () => {
     view.querySelector<HTMLInputElement>('#availability-date')!.dispatchEvent(new FocusEvent('focus'));
     harness.detectChanges();
     view.querySelector<HTMLElement>('[data-date="2027-5-3"]')!.click();
-    fill(view.querySelector<HTMLInputElement>('#availability-start')!, '11:15');
-    fill(view.querySelector<HTMLInputElement>('#availability-end')!, '12:45');
+    fill(view.querySelector<HTMLInputElement>('#availability-start')!, '١١:١٥');
+    fill(view.querySelector<HTMLInputElement>('#availability-end')!, '۱۲:۴۵');
     fill(view.querySelector<HTMLInputElement>('#availability-capacity')!, '8');
     submit(view.querySelector('.search-form')!);
     flushSearch([nile, lotus]);
@@ -182,7 +193,7 @@ async function openAsAlice(harness: RouterTestingHarness, http: HttpTestingContr
 
 function fill(input: HTMLInputElement, value: string): void {
   input.value = value;
-  input.dispatchEvent(new Event('input'));
+  input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 function submit(form: HTMLFormElement): void {

@@ -2,6 +2,25 @@
 
 An Angular and PrimeNG app for finding and booking DigitalHub meeting rooms. The .NET 10 API stores accounts, sessions, rooms, and bookings in SQLite.
 
+## Run with Docker Compose
+
+With Docker Engine and Docker Compose installed (or Docker Desktop in Linux-container mode), run the following from the repository root.
+
+```sh
+docker compose up --build --wait
+docker compose cp web:/data/caddy/pki/authorities/local/root.crt ../digitalhub-root.crt
+```
+
+Trust `digitalhub-root.crt` in your system or browser certificate store once. On Windows, run the following in PowerShell. [Caddy certificate trust instructions](https://caddyserver.com/docs/running#local-https-with-docker)
+
+```powershell
+Import-Certificate -FilePath ..\digitalhub-root.crt -CertStoreLocation Cert:\CurrentUser\Root
+```
+
+Open [https://localhost:8443](https://localhost:8443/) and select **Create an account**. Compose runs the production build, applies SQLite migrations automatically, and serves the UI and API over the same HTTPS origin. Set `DIGITALHUB_HTTPS_PORT` if port `8443` is already in use.
+
+`docker compose logs -f` follows both services. `docker compose down` stops the stack and keeps the database, session keys, and local HTTPS certificate. `docker compose down --volumes` deletes them.
+
 ## Run locally
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and Node.js 22 (22.12 or later) or 24 LTS. The frontend uses Angular 21 and PrimeNG 21. [Angular version compatibility](https://angular.dev/reference/versions) · [PrimeNG 21](https://primeng.dev/migration/v21)
@@ -33,6 +52,8 @@ In the room directory, select **Find available rooms**. Enter a Cairo date, star
 Use **English** or **العربية** in the header to switch languages. The browser remembers the selection. Arabic uses a right-to-left layout. Validation messages and API errors follow the selected language.
 
 ### Frontend structure and checks
+
+See the [frontend development guide](frontend/General-Structure.md) for the route map, API conventions, and feature workflow.
 
 - `frontend/src/app/core` holds the API envelope, error and session interceptors, authentication guard, and workspace layout.
 - `frontend/src/app/shared` holds common loading, error, and confirmation components.

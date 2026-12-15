@@ -1,11 +1,16 @@
 using System.ComponentModel.DataAnnotations;
+using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Core.Auditing;
 using Core.Exceptions;
 using Infrastructure;
+using Infrastructure.Persistence.Data;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using Services.DependencyInjection;
@@ -15,6 +20,27 @@ using WebApi.Middlewares;
 using WebApi.Responses;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var knownProxy = builder.Configuration["ReverseProxy:KnownProxy"];
+if (!string.IsNullOrWhiteSpace(knownProxy))
+{
+    var proxyAddress = IPAddress.Parse(knownProxy);
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        options.KnownProxies.Add(proxyAddress);
+    });
+}
+
+var keyPath = builder.Configuration["DataProtection:KeyPath"];
+if (!string.IsNullOrWhiteSpace(keyPath))
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("DigitalHub")
+        .PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+}
 
 const string FrontendCorsPolicy = "Frontend";
 var frontendOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -132,8 +158,20 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddInfrastructure(connectionString, builder.Environment.ContentRootPath);
 builder.Services.AddDigitalHubAuthentication();
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+}
+
+if (!string.IsNullOrWhiteSpace(knownProxy))
+{
+    app.UseForwardedHeaders();
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -155,7 +193,7 @@ app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"),
 
 if (app.Environment.IsDevelopment())
 {
-    await DevelopmentAccounts.InitializeAsync(app);
+    await DevelopmentAccounts.SeedAsync(app);
     app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(options =>
     {
@@ -168,5 +206,6 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<CsrfProtection>((object)frontendOrigins);
+app.MapHealthChecks("/healthz").AllowAnonymous();
 app.MapControllers();
 await app.RunAsync();

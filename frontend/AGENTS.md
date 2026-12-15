@@ -5,3 +5,4 @@
 - Reuse `src/app/core/api/` and the session and error interceptors in `src/app/core/interceptors/` for API calls. The session interceptor adds credentials and obtains a CSRF token for writes.
 - Add user-facing text to both catalogs under `src/app/core/i18n/`. Preserve Arabic RTL behavior by using CSS logical properties for directional spacing and alignment.
 - Use `src/app/features/bookings/office-time.ts` for date keys, conversion, and client validation. Keep the schedule's `date` query parameter in Cairo `yyyy-MM-dd` format.
+- See the [frontend development guide](General-Structure.md) for the route map and feature workflow.

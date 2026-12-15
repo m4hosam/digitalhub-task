@@ -1,0 +1,9 @@
+**/bin
+**/obj
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+**/.env*
+**/*.pfx
+**/*.key

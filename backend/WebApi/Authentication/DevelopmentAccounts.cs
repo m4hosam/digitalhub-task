@@ -1,7 +1,6 @@
 using Infrastructure.Authentication;
 using Infrastructure.Persistence.Data;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace WebApi.Authentication;
 
@@ -9,12 +8,8 @@ internal static class DevelopmentAccounts
 {
     private const string PreviousDefaultPassword = "Password123!Demo";
 
-    public static async Task InitializeAsync(WebApplication app)
+    public static async Task SeedAsync(WebApplication app)
     {
-        await using var scope = app.Services.CreateAsyncScope();
-        var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await database.Database.MigrateAsync();
-
         var alicePassword = app.Configuration["Auth:SeedUsers:AlicePassword"];
         var bobPassword = app.Configuration["Auth:SeedUsers:BobPassword"];
         if (string.IsNullOrEmpty(alicePassword) && string.IsNullOrEmpty(bobPassword))
@@ -29,7 +24,9 @@ internal static class DevelopmentAccounts
                 $"Configure both development seed passwords with {AccountPasswordValidator.MinLength}–{AccountPasswordValidator.MaxLength} characters each.");
         }
 
+        await using var scope = app.Services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await using var transaction = await database.Database.BeginTransactionAsync();
         await EnsureAccountAsync(users, "demo.alice", "Demo Alice", alicePassword);
         await EnsureAccountAsync(users, "demo.bob", "Demo Bob", bobPassword);

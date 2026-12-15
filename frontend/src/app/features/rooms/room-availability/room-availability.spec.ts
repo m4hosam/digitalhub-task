@@ -139,6 +139,17 @@ describe('Room availability', () => {
     };
 
     const nileForm = openBooking('Nile');
+    const nileTitle = nileForm.querySelector<HTMLInputElement>('#booking-title')!;
+    nileTitle.dispatchEvent(new FocusEvent('blur'));
+    harness.detectChanges();
+    expect(nileTitle.getAttribute('aria-invalid')).toBe('false');
+    expect(nileForm.querySelector('#title-error')).toBeNull();
+
+    submit(nileForm);
+    harness.detectChanges();
+    expect(nileTitle.getAttribute('aria-describedby')).toBe('title-error');
+    http.expectNone(apiUrl('/bookings'));
+
     submitBooking(nileForm, nile.id).flush({
       data: null, error: { messageKey: 'booking_overlap', messageEn: 'This room is already booked for that time.' },
     }, { status: 409, statusText: 'Conflict' });
@@ -152,7 +163,14 @@ describe('Room availability', () => {
       id: 12, roomId: lotus.id, title: 'Sprint planning', bookedBy: 'Alice', startTime, endTime,
       createdAt: '2027-05-31T21:30:00Z', canCancel: true,
     };
-    submitBooking(openBooking('Lotus'), lotus.id).flush({ data: booked, error: null }, {
+    const lotusForm = openBooking('Lotus');
+    const lotusTitle = lotusForm.querySelector<HTMLInputElement>('#booking-title')!;
+    fill(lotusTitle, '   ');
+    lotusTitle.dispatchEvent(new FocusEvent('blur'));
+    harness.detectChanges();
+    expect(lotusTitle.getAttribute('aria-describedby')).toBe('title-error');
+
+    submitBooking(lotusForm, lotus.id).flush({ data: booked, error: null }, {
       status: 201, statusText: 'Created',
     });
     harness.detectChanges();

@@ -7,12 +7,13 @@
 >
   <p class="booking-day"><i class="pi pi-calendar" aria-hidden="true"></i> {{ formatDay(date(), i18n.language()) }}</p>
 
-  <form class="booking-form" [formGroup]="form" (ngSubmit)="save()">
+  <form class="booking-form" [formGroup]="form" #bookingForm="ngForm" (ngSubmit)="save()">
     @if (error(); as failure) {
       <app-error-message [error]="failure" />
     }
     <div class="field">
-      @let titleInvalid = form.controls.title.touched && form.controls.title.invalid;
+      @let title = form.controls.title;
+      @let titleInvalid = title.invalid && (bookingForm.submitted || (title.dirty && title.touched));
       <label for="booking-title">{{ i18n.t('meetingTitle') }}</label>
       <input
         pInputText id="booking-title" type="text" formControlName="title" required

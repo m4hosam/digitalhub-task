@@ -4,8 +4,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Button, ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { finalize } from 'rxjs';
+import { catchError, EMPTY, finalize, switchMap } from 'rxjs';
 import { ApiError, asApiError } from '../../../core/api/api-error';
+import { roomsReturnUrl } from '../../../core/auth/auth.guard';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
@@ -53,17 +54,24 @@ export class Register {
       return;
     }
 
+    const registration = this.form.getRawValue();
     this.pending.set(true);
-    this.auth.register(this.form.getRawValue()).pipe(
+    this.auth.register(registration).pipe(
+      switchMap((profile) => this.auth.login({ username: profile.username, password: registration.password }).pipe(
+        catchError(() => {
+          void this.router.navigate(['/login'], {
+            queryParams: { returnUrl: this.returnUrl },
+            state: { registeredUsername: profile.username },
+            replaceUrl: true,
+          });
+          return EMPTY;
+        }),
+      )),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.pending.set(false)),
     ).subscribe({
-      next: (profile) => {
-        void this.router.navigate(['/login'], {
-          queryParams: { returnUrl: this.returnUrl },
-          state: { registeredUsername: profile.username },
-          replaceUrl: true,
-        });
+      next: () => {
+        void this.router.navigateByUrl(roomsReturnUrl(this.returnUrl), { replaceUrl: true });
       },
       error: (failure: unknown) => this.error.set(asApiError(failure)),
     });

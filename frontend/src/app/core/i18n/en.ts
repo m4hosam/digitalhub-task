@@ -11,7 +11,7 @@ export const en = {
   registerIntro: 'Create an account to book meeting rooms at DigitalHub.',
   noAccount: 'New to DigitalHub Rooms?',
   existingAccount: 'Already have an account?',
-  accountCreated: 'Your account was created. Sign in to continue.',
+  registrationSignInFailed: 'Your account was created. Automatic sign-in failed. Please sign in to continue.',
   sessionEnded: 'Your session ended. Sign in to continue.',
   displayName: 'Display name',
   displayNamePlaceholder: 'Enter the name shown on your bookings',

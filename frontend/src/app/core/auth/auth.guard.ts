@@ -22,5 +22,5 @@ export const redirectSignedIn: CanActivateFn = (route) => {
 };
 
 export function roomsReturnUrl(url: string | null): string {
-  return url && /^\/rooms(?:\/\d+\/schedule)?(?:\?[^#]*)?$/.test(url) ? url : '/rooms';
+  return url && /^\/rooms(?:\/\d+\/schedule)?(?:[?#].*)?$/.test(url) ? url : '/rooms';
 }

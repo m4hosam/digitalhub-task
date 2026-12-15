@@ -13,7 +13,7 @@ export const ar: Record<MessageKey, string> = {
   registerIntro: 'أنشئ حسابًا لحجز غرف الاجتماعات في DigitalHub.',
   noAccount: 'هل أنت جديد في غرف DigitalHub؟',
   existingAccount: 'هل لديك حساب بالفعل؟',
-  accountCreated: 'تم إنشاء حسابك. سجّل الدخول للمتابعة.',
+  registrationSignInFailed: 'تم إنشاء حسابك، لكن تعذّر تسجيل الدخول تلقائيًا. سجّل الدخول للمتابعة.',
   sessionEnded: 'انتهت جلستك. سجّل الدخول للمتابعة.',
   displayName: 'اسم العرض',
   displayNamePlaceholder: 'أدخل الاسم الذي سيظهر على حجوزاتك',

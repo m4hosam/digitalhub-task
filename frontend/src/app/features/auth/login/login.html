@@ -3,7 +3,7 @@
   <p class="intro">{{ i18n.t('loginIntro') }}</p>
 
   @if (registeredUsername && !error()) {
-    <p class="auth-notice" role="status">{{ i18n.t('accountCreated') }}</p>
+    <p class="auth-notice" role="status">{{ i18n.t('registrationSignInFailed') }}</p>
   } @else if (expired && !error()) {
     <p class="auth-notice" role="status">{{ i18n.t('sessionEnded') }}</p>
   }

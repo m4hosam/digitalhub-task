@@ -17,7 +17,7 @@ Trust `digitalhub-root.crt` in your system or browser certificate store once. On
 Import-Certificate -FilePath ..\digitalhub-root.crt -CertStoreLocation Cert:\CurrentUser\Root
 ```
 
-Open [https://localhost:8443](https://localhost:8443/) and select **Demo Alice**, **Demo Bob**, or **Create an account**. Compose runs the production build, applies SQLite migrations, seeds the demo accounts, and serves the UI and API over the same HTTPS origin. Set `DIGITALHUB_HTTPS_PORT` if port `8443` is already in use.
+Open [https://localhost:8443](https://localhost:8443/) and select **Demo Alice**, **Demo Bob**, or **Create an account**. Compose runs the production build, applies SQLite migrations, seeds the demo accounts, and serves the UI and API over the same HTTPS origin. Set `DIGITALHUB_HTTPS_PORT` if port `8443` is already in use. The [Swagger UI](https://localhost:8443/swagger) is available at the same origin.
 
 `docker compose logs -f` follows both services. `docker compose down` stops the stack and keeps the database, session keys, and local HTTPS certificate. `docker compose down --volumes` deletes them.
 
@@ -74,11 +74,29 @@ In **Scripting → Environment variables**, set `Database__MigrateOnStartup` to 
 
 Check `/healthz`, open the app at the site root, and sign in with a demo account to verify that the published Angular build can reach the API.
 
-### Assumptions and future work
+## Assumptions
 
-- The office uses Cairo time. The booking form shows the current account in **Booked by**, and the API assigns ownership. The server makes the final overlap check and returns a conflict if another employee takes the slot.
-- The Angular development server proxies `/api` to the local HTTPS API. In a split deployment, serve `frontend/dist/digitalhub-frontend/browser` over HTTPS, route `/api` to the backend, and serve `index.html` for Angular routes.
-- Automated browser regression tests would be a useful addition.
+These are the places where the brief was open to interpretation, or where this solution deliberately goes beyond it.
+
+- **Office time zone.** All rooms are in one office in Cairo, so the 08:00–20:00 window, the "same day" rule, and the `date` parameter use `Africa/Cairo` time, including daylight saving time. Clients send timestamps with `Z` or an explicit offset. Timestamps without an offset are rejected so that the server never guesses a time zone. The API stores and returns UTC.
+- **Sign-in was added.** The brief has no accounts, but **Booked by** as free text would let anyone book or cancel in someone else's name. Employees therefore sign in, using a registered account or one of the seeded demo accounts. Every room and booking endpoint requires a session, and every write requires a CSRF token.
+- **Booked by comes from the account.** The `Booking` record stores its creator's user ID instead of a free-text `BookedBy` column. Responses still include `bookedBy`, set to the creator's display name. The booking form shows it as a read-only field, and the API ignores any creator a client sends.
+- **Only the creator can cancel.** The schedule shows **Cancel** only on your own bookings, and the API returns `403` for anyone else's. Cancelling deletes the booking.
+- **Boundary rules.** A booking may start exactly at 08:00, end exactly at 20:00, and last exactly four hours. One booking may start at the moment another ends. "Not in the past" is checked against the start time, so a booking cannot start earlier than the current moment, even on the same day.
+- **Status codes.** In addition to `400` for invalid input and `409` for an overlap, the API returns `404` for an unknown room or booking, `401` without a session, and `403` when cancelling another user's booking.
+- **Where the overlap check lives.** `BookingService` validates the time rules. The overlap check and the insert run together in one SQLite write transaction in `BookingRepository`, so two simultaneous requests for the same slot cannot both succeed. The second one gets `409`.
+- **HTTPS everywhere.** The session cookie is marked `Secure`, so the local setup and Docker Compose both use HTTPS. That is why the run steps include trusting a development certificate.
+
+## What I would add with more time
+
+- Unit tests for the overlap query against an in-memory SQLite database. Overlap and back-to-back cases are currently covered by the API integration tests in `BookingTests.cs`.
+- An optional plain-HTTP development profile to make a first local run quicker.
+- Recurring bookings, editing a booking, and letting an admin cancel any booking.
+- Room management screens, and a week view of the schedule.
+- Browser end-to-end tests for the booking and cancellation flows.
+- A server database such as PostgreSQL with an exclusion constraint for overlaps, if the app needed more than one writer at scale.
+
+## Further reference
 
 ### Authentication
 
@@ -131,6 +149,8 @@ Invalid requests return `400`, overlap conflicts return `409`, and missing rooms
 Development allows browser requests from `https://localhost` on ports `3000`, `4200`, and `5173`. Edit `Cors:AllowedOrigins` if your frontend uses a different HTTPS origin. Use the exact scheme, host, and port without a trailing slash. [Development settings](backend/WebApi/appsettings.Development.json)
 
 For deployments outside Development, the allowlist is empty by default. Set `Cors__AllowedOrigins__0` to your frontend origin, for example `https://app.example.com`. Use `Cors__AllowedOrigins__1` for a second origin.
+
+The Angular development server proxies `/api` to the local HTTPS API. In a split deployment, serve `frontend/dist/digitalhub-frontend/browser` over HTTPS, route `/api` to the backend, and serve `index.html` for Angular routes.
 
 ### SQLite configuration and migrations
 
@@ -189,28 +209,6 @@ For validation failures, `error.details` maps each field name to an array of mes
 }
 ```
 
-## Add English and Arabic error translations
+## Development guides
 
-Error summaries and field details include both languages in a single response. Angular displays `messageEn` or `messageAr` according to the selected language. It uses the other translation if the selected one is missing, or a localized generic message if the response has no usable error summary.
-
-1. Declare a stable key such as `public const string RecordEditLocked = "record_edit_locked";`. [ErrorKeys.cs](Core/Errors/ErrorKeys.cs)
-2. Add both translations in one catalog entry. [ErrorMessages.cs](Core/Errors/ErrorMessages.cs)
-
-   ```csharp
-   [ErrorKeys.RecordEditLocked] = new(
-       MessageEn: "This record is locked for editing.",
-       MessageAr: "هذا السجل مقفل ولا يمكن تعديله."),
-   ```
-
-3. Throw the appropriate exception with the key, for example `new ConflictException(ErrorKeys.RecordEditLocked)`. Verify that a single error response includes the key and both translations.
-
-For field validation messages, see the [translation guide](backend/General-Structure.md#add-english-and-arabic-error-translations).
-
-## Extend the starter
-
-- **Core** holds entities, read and write models, filters, exceptions, and repository contracts. Inherit from `TransactionEntityBase` for a database-generated integer key or `TransactionEntityBaseString` for a string key supplied at creation. Configure string keys with `ValueGeneratedNever()` and assign them in the feature's create mapping.
-- **Services** owns filter and sort rules, projections, write mappings, and business validation. Derive from `GenericService` for common CRUD. Its bulk methods accept explicit IDs and versions on updates and save the batch as a single unit. Register each feature service in `ServiceExtensions`.
-- **Infrastructure** owns EF Core mappings, SQLite, auditing, and migrations. Add a `DbSet` and an `IEntityTypeConfiguration<T>` per feature. Use plain table names and configure foreign keys and delete behavior in the entity mapping. The context writes UTC audit times and a new version for each persisted change. Audit actor IDs come from the authenticated principal when available.
-- **WebApi** composes the projects, binds HTTP requests, and maps errors. A concrete controller sets its route and uses the same key type throughout the controller and service.
-
-See the [backend guide](backend/General-Structure.md) for the full project layout and feature development workflow.
+The [backend guide](backend/General-Structure.md) covers the project layout, adding a feature, and adding English and Arabic error translations. The [frontend guide](frontend/General-Structure.md) covers routes, API conventions, and the feature workflow.

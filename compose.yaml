@@ -7,6 +7,7 @@ services:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__AppDb: "Data Source=/var/lib/digitalhub/digitalhub.db;Foreign Keys=True;Default Timeout=5"
       Database__MigrateOnStartup: "true"
+      OpenApi__Enabled: "true"
       DataProtection__KeyPath: /var/lib/digitalhub/keys
       ReverseProxy__KnownProxy: "172.30.76.2"
     volumes:

@@ -201,7 +201,7 @@ app.UseCors(FrontendCorsPolicy);
 app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"),
     branch => branch.UseMiddleware<AuthRequestSecurity>());
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
     app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(options =>

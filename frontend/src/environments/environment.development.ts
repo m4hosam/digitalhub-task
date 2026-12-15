@@ -1,6 +1,6 @@
 import { Environment } from './environment.model';
 
-const password = 'Password123!Demo';
+const password = 'Password123!';
 
 export const environment: Environment = {
   apiBaseUrl: '/api',

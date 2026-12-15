@@ -5,7 +5,7 @@ namespace WebApi.Authentication;
 
 internal sealed class AccountPasswordValidator : IPasswordValidator<ApplicationUser>
 {
-    internal const int MinLength = 15;
+    internal const int MinLength = 8;
     internal const int MaxLength = 128;
 
     public Task<IdentityResult> ValidateAsync(

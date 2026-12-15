@@ -23,7 +23,7 @@ export const en = {
   password: 'Password',
   passwordPlaceholder: 'Enter your password',
   passwordRequired: 'Enter your password.',
-  passwordLength: 'Use 15–128 characters.',
+  passwordLength: 'Use 8–128 characters.',
   hidePassword: 'Hide password',
   showPassword: 'Show password',
   demoHeading: 'Try a demo account',

@@ -48,6 +48,20 @@ public sealed class AuthenticationTests
     }
 
     [Fact]
+    public async Task RegistrationAcceptsEightCharacterPasswordsAndRejectsSeven()
+    {
+        await using var app = new AuthApi();
+        using var client = app.CreateAuthClient();
+
+        const string eightCharacters = " room42 ";
+        await ExpectErrorAsync(await RegisterAsync(client, "new.user", "room123"),
+            HttpStatusCode.BadRequest, "validation_failed");
+        var profile = await ReadDataAsync(await RegisterAsync(client, "new.user", eightCharacters), HttpStatusCode.Created);
+        var session = await ReadSessionAsync(await LoginAsync(client, "new.user", eightCharacters));
+        Assert.Equal(profile.GetProperty("id").GetString(), session.UserId);
+    }
+
+    [Fact]
     public async Task FiveFailedPasswordsLockTheAccountWithoutRevealingItsExistence()
     {
         await using var app = new AuthApi();
@@ -185,6 +199,25 @@ public sealed class AuthenticationTests
         await ExpectErrorAsync(await LoginAsync(productionClient, "demo.alice"),
             HttpStatusCode.Unauthorized, "invalid_credentials");
         await ReadDataAsync(await RegisterAsync(productionClient, "public.user"), HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task DevelopmentStartupUpdatesThePreviousDefaultDemoPassword()
+    {
+        const string previousPassword = "Password123!Demo";
+        const string newPassword = "Password123!";
+        await using var first = new AuthApi(seedPassword: previousPassword);
+        using var firstClient = first.CreateAuthClient();
+        var alice = await ReadSessionAsync(await LoginAsync(firstClient, "demo.alice", previousPassword));
+        var bob = await ReadSessionAsync(await LoginAsync(firstClient, "demo.bob", previousPassword));
+
+        await using var restarted = new AuthApi(seedPassword: newPassword, databasePath: first.DatabasePath);
+        using var client = restarted.CreateAuthClient();
+        await ExpectErrorAsync(await LoginAsync(client, "demo.alice", previousPassword),
+            HttpStatusCode.Unauthorized, "invalid_credentials");
+        await ExpectErrorAsync(await MeAsync(client, alice.Cookie), HttpStatusCode.Unauthorized, "authentication_required");
+        Assert.Equal(alice.UserId, (await ReadSessionAsync(await LoginAsync(client, "demo.alice", newPassword))).UserId);
+        Assert.Equal(bob.UserId, (await ReadSessionAsync(await LoginAsync(client, "demo.bob", newPassword))).UserId);
     }
 
     [Fact]

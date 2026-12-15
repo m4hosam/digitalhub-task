@@ -8,7 +8,7 @@ import { apiUrl } from '../../../core/api/api-url';
 import { AuthService } from '../../../core/auth/auth.service';
 
 const profile = { id: 'new-id', username: 'new.user', displayName: 'New Employee' };
-const testPassword = ' a test passphrase ';
+const testPassword = ' room42 ';
 const returnUrl = '/rooms/1/schedule?date=2027-06-01#main-content';
 
 describe('Registration flow', () => {
@@ -39,7 +39,7 @@ describe('Registration flow', () => {
 
     fill(displayName, '   ');
     fill(username, '-invalid');
-    fill(password, 'short');
+    fill(password, 'room123');
     submit();
     harness.detectChanges();
     for (const field of [displayName, username, password]) {

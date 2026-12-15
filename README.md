@@ -47,14 +47,14 @@ Run `npm test -- --watch=false` and `npm run build` from `frontend`. The tests c
 
 ### Authentication
 
-Register and log in with a username and password. On Development startup, the API creates these demo accounts in a fresh database. [Development settings](backend/WebApi/appsettings.Development.json)
+Register with a username and a password of 8–128 characters. On Development startup, the API creates these demo accounts in a fresh database. [Development settings](backend/WebApi/appsettings.Development.json)
 
 | Username | Demo password |
 | --- | --- |
-| `demo.alice` | `Password123!Demo` |
-| `demo.bob` | `Password123!Demo` |
+| `demo.alice` | `Password123!` |
+| `demo.bob` | `Password123!` |
 
-If you previously seeded either account, sign in with its original password.
+On startup, demo accounts that still use the previous default password switch to the configured seed password. If you set a custom password for a demo account, continue using it.
 
 Login returns the user profile and sets a secure, HttpOnly cookie linked to a SQLite session. The session expires seven days after login. `GET /api/auth/me` returns the current profile, and `POST /api/auth/logout` ends the session immediately.
 

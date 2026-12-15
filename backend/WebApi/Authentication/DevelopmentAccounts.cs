@@ -7,6 +7,8 @@ namespace WebApi.Authentication;
 
 internal static class DevelopmentAccounts
 {
+    private const string PreviousDefaultPassword = "Password123!Demo";
+
     public static async Task InitializeAsync(WebApplication app)
     {
         await using var scope = app.Services.CreateAsyncScope();
@@ -23,7 +25,8 @@ internal static class DevelopmentAccounts
         if (alicePassword is not { Length: >= AccountPasswordValidator.MinLength and <= AccountPasswordValidator.MaxLength } ||
             bobPassword is not { Length: >= AccountPasswordValidator.MinLength and <= AccountPasswordValidator.MaxLength })
         {
-            throw new InvalidOperationException("Configure both development seed passwords with 15–128 characters each.");
+            throw new InvalidOperationException(
+                $"Configure both development seed passwords with {AccountPasswordValidator.MinLength}–{AccountPasswordValidator.MaxLength} characters each.");
         }
 
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -36,16 +39,27 @@ internal static class DevelopmentAccounts
     private static async Task EnsureAccountAsync(
         UserManager<ApplicationUser> users, string username, string displayName, string password)
     {
-        if (await users.FindByNameAsync(username) is not null)
+        var user = await users.FindByNameAsync(username);
+        if (user is null)
+        {
+            var created = await users.CreateAsync(
+                new ApplicationUser { UserName = username, DisplayName = displayName }, password);
+            if (!created.Succeeded)
+            {
+                throw new InvalidOperationException($"Could not create development account '{username}'.");
+            }
+            return;
+        }
+
+        if (user.DisplayName != displayName || password == PreviousDefaultPassword)
         {
             return;
         }
 
-        var result = await users.CreateAsync(
-            new ApplicationUser { UserName = username, DisplayName = displayName }, password);
-        if (!result.Succeeded)
+        var changed = await users.ChangePasswordAsync(user, PreviousDefaultPassword, password);
+        if (!changed.Succeeded && !changed.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.PasswordMismatch)))
         {
-            throw new InvalidOperationException($"Could not create development account '{username}'.");
+            throw new InvalidOperationException($"Could not update the password for development account '{username}'.");
         }
     }
 }

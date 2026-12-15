@@ -25,7 +25,7 @@ export const ar: Record<MessageKey, string> = {
   password: 'كلمة المرور',
   passwordPlaceholder: 'أدخل كلمة المرور',
   passwordRequired: 'أدخل كلمة المرور.',
-  passwordLength: 'استخدم من ١٥ إلى ١٢٨ حرفًا.',
+  passwordLength: 'استخدم من ٨ إلى ١٢٨ حرفًا.',
   hidePassword: 'إخفاء كلمة المرور',
   showPassword: 'إظهار كلمة المرور',
   demoHeading: 'جرّب حسابًا تجريبيًا',

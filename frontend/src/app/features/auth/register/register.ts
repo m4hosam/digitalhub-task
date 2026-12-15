@@ -30,7 +30,7 @@ export class Register {
   protected readonly form = this.formBuilder.group({
     displayName: ['', [Validators.required, Validators.maxLength(100)]],
     username: ['', [Validators.required, Validators.pattern('[A-Za-z0-9][A-Za-z0-9._-]{2,31}')]],
-    password: ['', [Validators.required, Validators.minLength(15), Validators.maxLength(128)]],
+    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
   });
   protected readonly pending = signal(false);
   protected readonly error = signal<ApiError | null>(null);

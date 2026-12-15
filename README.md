@@ -25,6 +25,8 @@ Open [https://localhost:8443](https://localhost:8443/) and select **Demo Alice**
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and Node.js 22 (22.12 or later) or 24 LTS. The frontend uses Angular 21 and PrimeNG 21. [Angular version compatibility](https://angular.dev/reference/versions) · [PrimeNG 21](https://primeng.dev/migration/v21)
 
+From `backend`, the .NET CLI automatically selects the latest installed stable .NET 10 SDK, starting at `10.0.100`. Run `dotnet --version` there to see which SDK the project uses, or `dotnet --list-sdks` to check which SDKs are installed. [SDK selection settings](backend/global.json)
+
 Start the API in one terminal from the repository root.
 
 ```sh

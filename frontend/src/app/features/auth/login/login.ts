@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Button, ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { finalize } from 'rxjs';
@@ -11,15 +11,14 @@ import { ApiError, asApiError } from '../../../core/api/api-error';
 import { roomsReturnUrl } from '../../../core/auth/auth.guard';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18n } from '../../../core/i18n/i18n';
-import { Brand } from '../../../shared/brand/brand';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
-import { LanguageSwitch } from '../../../shared/language-switch/language-switch';
+import { AuthLayout } from '../auth-layout';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, Button, ButtonDirective, InputText, Brand, ErrorMessage, LanguageSwitch],
+  imports: [ReactiveFormsModule, RouterLink, Button, ButtonDirective, InputText, AuthLayout, ErrorMessage],
   templateUrl: './login.html',
-  styleUrl: './login.css',
+  styleUrls: ['../auth-form.css', './login.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Login {
@@ -30,8 +29,10 @@ export class Login {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly i18n = inject(I18n);
+  protected readonly registeredUsername = this.router.currentNavigation()?.extras.state?.['registeredUsername'] as string | undefined;
+  protected readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
   protected readonly form = this.formBuilder.group({
-    username: ['', [Validators.required, Validators.maxLength(32)]],
+    username: [this.registeredUsername ?? '', [Validators.required, Validators.maxLength(32)]],
     password: ['', [Validators.required, Validators.maxLength(128)]],
   });
   protected readonly pending = signal<string | null>(null);

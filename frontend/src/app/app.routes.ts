@@ -10,6 +10,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login/login').then((view) => view.Login),
   },
   {
+    path: 'register',
+    title: 'createAccount' satisfies MessageKey,
+    canActivate: [redirectSignedIn],
+    loadComponent: () => import('./features/auth/register/register').then((view) => view.Register),
+  },
+  {
     path: 'rooms',
     canActivateChild: [requireSession],
     loadComponent: () => import('./core/layout/workspace-layout').then((view) => view.WorkspaceLayout),

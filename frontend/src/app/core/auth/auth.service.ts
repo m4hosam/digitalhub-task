@@ -17,6 +17,10 @@ export interface Credentials {
   password: string;
 }
 
+export interface Registration extends Credentials {
+  displayName: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -44,6 +48,10 @@ export class AuthService {
       finalize(() => { this.sessionRequest = undefined; }),
       shareReplay({ bufferSize: 1, refCount: true }),
     ));
+  }
+
+  register(registration: Registration): Observable<UserProfile> {
+    return this.http.post<ApiResponse<UserProfile>>(apiUrl('/auth/register'), registration).pipe(unwrap());
   }
 
   login(credentials: Credentials): Observable<UserProfile> {

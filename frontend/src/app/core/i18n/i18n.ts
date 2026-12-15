@@ -36,6 +36,10 @@ const arabicCalendar: Translation = {
   nextYear: 'السنة التالية',
   prevMonth: 'الشهر السابق',
   nextMonth: 'الشهر التالي',
+  prevHour: 'إنقاص الساعة',
+  nextHour: 'زيادة الساعة',
+  prevMinute: 'إنقاص الدقيقة',
+  nextMinute: 'زيادة الدقيقة',
   today: ar.today,
 };
 

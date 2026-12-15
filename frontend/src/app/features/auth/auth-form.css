@@ -1,0 +1,9 @@
+h1 { font-size: clamp(2.7rem, 4.8vw, 4rem); line-height: 1.02; margin: 0; letter-spacing: -0.075em; }
+.intro { margin: 0.75rem 0 1.75rem; color: var(--muted); line-height: 1.55; }
+.auth-form { display: grid; gap: 1.05rem; margin-top: 1rem; }
+.password-field { position: relative; }
+.password-field input { padding-inline-end: 3.25rem; }
+.password-field > button { position: absolute; inset-inline-end: 0.25rem; top: 50%; transform: translateY(-50%); }
+p-button { display: block; margin-top: 0.25rem; --p-button-padding-y: 0.75rem; }
+.auth-link { margin: 1rem 0 0; color: var(--muted); font-size: 0.9rem; }
+.auth-link a { font-weight: 750; }

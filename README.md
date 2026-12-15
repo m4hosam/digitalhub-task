@@ -28,13 +28,15 @@ npm start -- --ssl-cert .ssl/localhost.pem --ssl-key .ssl/localhost.key
 
 Open [DigitalHub Rooms](https://localhost:4200). Select **Create an account** to register with a display name, username, and password. The app signs you in and opens the page you originally requested, or the room directory if you came directly to registration. In Development, you can also select **Demo Alice** or **Demo Bob** to sign in immediately. Choose a room, pick a date, and select **New booking**. The schedule shows **Cancel** for bookings created by the signed-in user.
 
+In the room directory, select **Find available rooms**. Enter a Cairo date, start and end times, and the minimum number of seats. Each result links to that room’s schedule for the selected date.
+
 Use **English** or **العربية** in the header to switch languages. The browser remembers the selection. Arabic uses a right-to-left layout. Validation messages and API errors follow the selected language.
 
 ### Frontend structure and checks
 
 - `frontend/src/app/core` holds the API envelope, error and session interceptors, authentication guard, and workspace layout.
 - `frontend/src/app/shared` holds common loading, error, and confirmation components.
-- `frontend/src/app/features` holds the lazy-loaded sign-in page, room directory at `/rooms`, and schedule and booking form at `/rooms/:id/schedule`. The selected Cairo date can be shared through the `date` query parameter in `yyyy-MM-dd` format.
+- `frontend/src/app/features` holds the lazy-loaded sign-in page, room directory at `/rooms`, availability search at `/rooms/availability`, and schedule and booking form at `/rooms/:id/schedule`. The schedule’s selected Cairo date can be shared through the `date` query parameter in `yyyy-MM-dd` format.
 - `frontend/src/environments` holds the API base URL and development demo-account setting.
 
 Run `npm test -- --watch=false` and `npm run build` from `frontend`. The tests cover Cairo daylight-saving conversion, booking time boundaries, and error localization. Run `dotnet test DigitalHub.slnx` from `backend` for the API integration tests.
@@ -43,7 +45,7 @@ Run `npm test -- --watch=false` and `npm run build` from `frontend`. The tests c
 
 - The office uses Cairo time. The booking form shows the current account in **Booked by**, and the API assigns ownership. The server makes the final overlap check and returns a conflict if another employee takes the slot.
 - The Angular development server proxies `/api` to the local HTTPS API. For production, serve `frontend/dist/digitalhub-frontend/browser` over HTTPS, route `/api` to the backend, and serve `index.html` for Angular routes. The production build hides the one-click demo accounts.
-- A cross-room availability search and automated browser regression tests would be useful additions.
+- Automated browser regression tests would be a useful addition.
 
 ### Authentication
 
@@ -69,6 +71,7 @@ The rooms migration seeds Atlas, Cedar, Nile, Lotus, and Horizon. All room and b
 | Endpoint | Result |
 | --- | --- |
 | `GET /api/rooms` | List the five rooms with their ID, name, capacity, and floor. |
+| `GET /api/rooms/availability?startTime=…&endTime=…&minimumCapacity=…` | List rooms with enough seats that are free for the entire slot. |
 | `GET /api/rooms/{id}/bookings?date=yyyy-MM-dd` | List a room's bookings for the given Cairo date in start-time order. |
 | `POST /api/bookings` | Create a booking and return it with `201 Created`. |
 | `DELETE /api/bookings/{id}` | Cancel a booking you created and return `200 OK` with null data. |
@@ -85,6 +88,8 @@ To create a booking, submit a room ID, a title of up to 200 characters, and ISO 
 ```
 
 The API uses Cairo time to enforce the same-day 08:00–20:00 booking window, including daylight saving time. Bookings can last up to four hours, and one booking may start when another ends. Booking responses use UTC for `startTime`, `endTime`, and `createdAt`. The API derives `bookedBy` from the creator's account and sets `canCancel` for that user.
+
+Availability accepts the same timestamp format and booking time rules. `minimumCapacity` must be a positive integer. The endpoint returns `200 OK` with an empty list when no rooms match. The booking endpoint checks availability again when a booking is submitted.
 
 Invalid requests return `400`, overlap conflicts return `409`, and missing rooms or bookings return `404`. Trying to cancel another user's booking returns `403`. The error object provides a message in English and Arabic.
 

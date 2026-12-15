@@ -18,6 +18,14 @@ public sealed class BookingService(IBookingRepository repository, ICurrentUser c
     public Task<IReadOnlyList<RoomResponse>> ListRoomsAsync(CancellationToken cancellationToken) =>
         repository.ListRoomsAsync(cancellationToken);
 
+    public Task<IReadOnlyList<RoomResponse>> FindAvailableRoomsAsync(
+        DateTimeOffset startTime, DateTimeOffset endTime, int minimumCapacity, CancellationToken cancellationToken)
+    {
+        ValidateBookingTime(startTime, endTime);
+        return repository.FindAvailableRoomsAsync(
+            startTime.UtcDateTime, endTime.UtcDateTime, minimumCapacity, cancellationToken);
+    }
+
     public Task<IReadOnlyList<BookingResponse>> GetScheduleAsync(
         int roomId, string? date, CancellationToken cancellationToken)
     {
@@ -37,6 +45,19 @@ public sealed class BookingService(IBookingRepository repository, ICurrentUser c
         int roomId, string title, DateTimeOffset startTime, DateTimeOffset endTime, CancellationToken cancellationToken)
     {
         GetCurrentUserId();
+        ValidateBookingTime(startTime, endTime);
+
+        return repository.CreateIfAvailableAsync(new Booking
+        {
+            RoomId = roomId,
+            Title = title.Trim(),
+            StartTimeUtc = startTime.UtcDateTime,
+            EndTimeUtc = endTime.UtcDateTime
+        }, cancellationToken);
+    }
+
+    private void ValidateBookingTime(DateTimeOffset startTime, DateTimeOffset endTime)
+    {
         if (endTime <= startTime)
         {
             throw new BusinessValidationException(ErrorKeys.BookingEndBeforeStart);
@@ -60,14 +81,6 @@ public sealed class BookingService(IBookingRepository repository, ICurrentUser c
         {
             throw new BusinessValidationException(ErrorKeys.BookingTooLong);
         }
-
-        return repository.CreateIfAvailableAsync(new Booking
-        {
-            RoomId = roomId,
-            Title = title.Trim(),
-            StartTimeUtc = startTime.UtcDateTime,
-            EndTimeUtc = endTime.UtcDateTime
-        }, cancellationToken);
     }
 
     public async Task CancelAsync(int id, CancellationToken cancellationToken)

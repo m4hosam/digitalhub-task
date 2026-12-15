@@ -1,0 +1,90 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Button } from 'primeng/button';
+import { DatePicker } from 'primeng/datepicker';
+import { InputText } from 'primeng/inputtext';
+import { map, merge, of, Subject, switchMap, tap } from 'rxjs';
+import { loadState } from '../../../core/api/load-state';
+import { I18n } from '../../../core/i18n/i18n';
+import { ErrorMessage } from '../../../shared/error-message/error-message';
+import { Loading } from '../../../shared/loading/loading';
+import {
+  bookingInstant, BookingTimeError, dateKey, datePickerValue, initialBookingTimes, isDateKey,
+  moveDay, officeToday, openingTime, validateBookingTime,
+} from '../../bookings/office-time';
+import { RoomGrid } from '../room-grid/room-grid';
+import { RoomsService } from '../rooms.service';
+
+interface AvailabilitySlot {
+  date: string;
+  startTime: string;
+  endTime: string;
+  minimumCapacity: number;
+}
+
+@Component({
+  selector: 'app-room-availability',
+  imports: [ReactiveFormsModule, RouterLink, Button, DatePicker, InputText, ErrorMessage, Loading, RoomGrid],
+  templateUrl: './room-availability.html',
+  styleUrl: './room-availability.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RoomAvailability {
+  private readonly rooms = inject(RoomsService);
+  private readonly builder = inject(FormBuilder);
+  private readonly submitted = new Subject<AvailabilitySlot | null>();
+  private readonly now = new Date();
+  private readonly today = officeToday(this.now);
+  private readonly todayTimes = initialBookingTimes(this.today, this.now);
+
+  protected readonly i18n = inject(I18n);
+  protected readonly earliestDate = datePickerValue(this.today);
+  protected readonly maximumCapacity = 2_147_483_647;
+  protected readonly form = this.builder.group({
+    date: this.builder.control<Date | null>(
+      this.todayTimes ? this.earliestDate : datePickerValue(moveDay(this.today, 1)), Validators.required,
+    ),
+    start: this.builder.nonNullable.control(this.todayTimes?.start ?? openingTime, Validators.required),
+    end: this.builder.nonNullable.control(this.todayTimes?.end ?? '09:00', Validators.required),
+    capacity: this.builder.control<number | null>(1, [
+      Validators.required, Validators.min(1), Validators.max(this.maximumCapacity), Validators.pattern(/^\d+$/),
+    ]),
+  });
+  protected readonly timeError = signal<BookingTimeError | null>(null);
+  protected readonly result = toSignal(merge(
+    this.submitted,
+    this.form.valueChanges.pipe(tap(() => this.timeError.set(null)), map(() => null)),
+  ).pipe(switchMap((slot) => slot
+    ? loadState(this.rooms.findAvailable(slot.startTime, slot.endTime, slot.minimumCapacity)).pipe(
+        map((state) => ({ state, date: slot.date })),
+      )
+    : of(null)),
+  ), { initialValue: null });
+
+  protected search(): void {
+    this.form.markAllAsTouched();
+    this.submitted.next(null);
+    this.timeError.set(null);
+
+    const { date, start, end, capacity } = this.form.getRawValue();
+    const day = date ? dateKey(date) : null;
+    if (!isDateKey(day) || capacity === null || this.form.controls.capacity.invalid) {
+      return;
+    }
+
+    const error = validateBookingTime(day, start, end);
+    if (error) {
+      this.timeError.set(error);
+      return;
+    }
+
+    this.submitted.next({
+      date: day,
+      startTime: bookingInstant(day, start).toISOString(),
+      endTime: bookingInstant(day, end).toISOString(),
+      minimumCapacity: capacity,
+    });
+  }
+}

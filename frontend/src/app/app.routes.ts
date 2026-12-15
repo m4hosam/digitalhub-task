@@ -26,6 +26,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/rooms/rooms-list/rooms-list').then((view) => view.RoomsList),
       },
       {
+        path: 'availability',
+        title: 'findAvailableRooms' satisfies MessageKey,
+        loadComponent: () => import('./features/rooms/room-availability/room-availability')
+          .then((view) => view.RoomAvailability),
+      },
+      {
         path: ':id/schedule',
         title: 'roomSchedule' satisfies MessageKey,
         loadComponent: () => import('./features/bookings/room-schedule/room-schedule').then((view) => view.RoomSchedule),

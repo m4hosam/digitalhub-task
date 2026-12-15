@@ -13,4 +13,10 @@ export class RoomsService {
   list(): Observable<readonly Room[]> {
     return this.http.get<ApiResponse<readonly Room[]>>(apiUrl('/rooms')).pipe(unwrap());
   }
+
+  findAvailable(startTime: string, endTime: string, minimumCapacity: number): Observable<readonly Room[]> {
+    return this.http.get<ApiResponse<readonly Room[]>>(apiUrl('/rooms/availability'), {
+      params: { startTime, endTime, minimumCapacity },
+    }).pipe(unwrap());
+  }
 }

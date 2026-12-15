@@ -9,10 +9,15 @@
 <section class="rooms-directory" aria-labelledby="directory-heading">
   @let result = state();
   <header>
-    <h2 id="directory-heading">{{ i18n.t('allRooms') }}</h2>
-    @if (result.status === 'ready') {
-      <span>{{ i18n.count('rooms', result.data.length) }}</span>
-    }
+    <div class="directory-title">
+      <h2 id="directory-heading">{{ i18n.t('allRooms') }}</h2>
+      @if (result.status === 'ready') {
+        <span>{{ i18n.count('rooms', result.data.length) }}</span>
+      }
+    </div>
+    <a pButton routerLink="/rooms/availability" class="availability-link">
+      <i class="pi pi-search" aria-hidden="true"></i> {{ i18n.t('findAvailableRooms') }}
+    </a>
   </header>
 
   @switch (result.status) {
@@ -24,26 +29,7 @@
     }
     @case ('ready') {
       @if (result.data.length) {
-        <div class="room-grid">
-          @for (room of result.data; track room.id) {
-            <p-card>
-              <article class="room">
-                <div class="room-top">
-                  <span class="room-icon" [class.floor-two]="room.floor === 2" [class.floor-three]="room.floor === 3">
-                    <i class="pi pi-building" aria-hidden="true"></i>
-                  </span>
-                  <span class="floor">{{ i18n.t('floor', room.floor) }}</span>
-                </div>
-                <h3><bdi>{{ room.name }}</bdi></h3>
-                <p class="capacity"><i class="pi pi-users" aria-hidden="true"></i> {{ i18n.count('seats', room.capacity) }}</p>
-                <a class="room-link" [routerLink]="['/rooms', room.id, 'schedule']"
-                   [attr.aria-label]="i18n.t('viewRoomSchedule', room.name)">
-                  {{ i18n.t('viewSchedule') }}<i class="pi pi-arrow-right directional-icon" aria-hidden="true"></i>
-                </a>
-              </article>
-            </p-card>
-          }
-        </div>
+        <app-room-grid [rooms]="result.data" />
       } @else {
         <p class="empty">{{ i18n.t('noRooms') }}</p>
       }

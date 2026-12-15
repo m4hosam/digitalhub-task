@@ -12,6 +12,7 @@ public sealed class BookingTests
     private const string DemoPassword = "booking tests passphrase";
     private const string TokenHeader = "X-XSRF-TOKEN";
     private const string BookingPath = "/api/bookings";
+    private const string AvailabilityPath = "/api/rooms/availability";
     private const string SchedulePath = "/api/rooms/1/bookings?date=2027-06-01";
     private static readonly DateTimeOffset Now = new(2027, 5, 31, 6, 0, 0, TimeSpan.Zero);
     private static readonly RoomResponse[] SeededRooms =
@@ -36,7 +37,7 @@ public sealed class BookingTests
         var paths = document.GetProperty("paths");
         foreach (var (path, method) in new[]
         {
-            ("/api/rooms", "get"), ("/api/rooms/{id}/bookings", "get"),
+            ("/api/rooms", "get"), (AvailabilityPath, "get"), ("/api/rooms/{id}/bookings", "get"),
             (BookingPath, "post"), ("/api/bookings/{id}", "delete")
         })
         {
@@ -60,6 +61,62 @@ public sealed class BookingTests
         Assert.Equal(alice.UserId, restartedAlice.UserId);
         Assert.Equal(SeededRooms, await ReadDataAsync<RoomResponse[]>(
             await SendAsync(restartedClient, HttpMethod.Get, "/api/rooms", restartedAlice)));
+    }
+
+    [Fact]
+    public async Task AvailabilityMatchesCapacityAndExcludesOnlyRoomsWithOverlappingBookings()
+    {
+        await using var app = CreateApi();
+        using var client = app.CreateAuthClient();
+        var alice = await LoginAsync(client, "demo.alice");
+        var bob = await LoginAsync(client, "demo.bob");
+
+        const string start = "2027-06-01T09:00:00+03:00";
+        const string end = "2027-06-01T07:00:00.000Z";
+        var conflict = await CreateAsync(client, alice, Slot("2027-06-01T06:30:00Z", "2027-06-01T07:30:00Z", roomId: 3));
+        await CreateAsync(client, alice, Slot("2027-06-01T05:00:00Z", "2027-06-01T06:00:00Z", roomId: 2));
+        await CreateAsync(client, alice, Slot("2027-06-01T07:00:00Z", "2027-06-01T08:00:00Z", roomId: 4));
+
+        var search = Availability(start, end, 6);
+        var rooms = await ReadDataAsync<RoomResponse[]>(await SendAsync(client, HttpMethod.Get, search, bob));
+        Assert.Equal(new[] { SeededRooms[1], SeededRooms[3], SeededRooms[4] }, rooms);
+
+        Assert.Empty(await ReadDataAsync<RoomResponse[]>(
+            await SendAsync(client, HttpMethod.Get, Availability(start, end, 15), bob)));
+
+        await ReadDataAsync<JsonElement>(await SendAsync(client, HttpMethod.Delete, $"{BookingPath}/{conflict.Id}", alice));
+        rooms = await ReadDataAsync<RoomResponse[]>(await SendAsync(client, HttpMethod.Get, search, bob));
+        Assert.Equal(SeededRooms[1..], rooms);
+    }
+
+    [Fact]
+    public async Task AvailabilityRequiresASessionValidTimestampsAndABookableSlot()
+    {
+        await using var app = CreateApi();
+        using var client = app.CreateAuthClient();
+        var alice = await LoginAsync(client, "demo.alice");
+        const string start = "2027-06-01T05:00:00Z";
+        const string end = "2027-06-01T06:00:00Z";
+
+        await ExpectErrorAsync(await SendAsync(client, HttpMethod.Get, Availability(start, end, 1)),
+            HttpStatusCode.Unauthorized, ErrorKeys.AuthenticationRequired);
+
+        var invalidSearches = new (string Path, string Key)[]
+        {
+            (AvailabilityPath, ErrorKeys.ValidationFailed),
+            (Availability(start, end, 0), ErrorKeys.ValidationFailed),
+            (Availability("2027-06-01T05:00:00", end, 1), ErrorKeys.ValidationFailed),
+            (Availability(start, "2027-06-31T06:00:00Z", 1), ErrorKeys.ValidationFailed),
+            (Availability(end, start, 1), ErrorKeys.BookingEndBeforeStart),
+            (Availability("2027-05-31T05:00:00Z", "2027-05-31T06:00:00Z", 1), ErrorKeys.BookingInPast),
+            (Availability("2027-06-01T04:59:00Z", end, 1), ErrorKeys.BookingWorkingHours),
+            (Availability(start, "2027-06-01T09:01:00Z", 1), ErrorKeys.BookingTooLong),
+        };
+
+        foreach (var (path, key) in invalidSearches)
+        {
+            await ExpectErrorAsync(await SendAsync(client, HttpMethod.Get, path, alice), HttpStatusCode.BadRequest, key);
+        }
     }
 
     [Fact]
@@ -219,6 +276,9 @@ public sealed class BookingTests
 
     private static object Slot(string startTime, string endTime, int roomId = 1, string title = "Meeting") =>
         new { roomId, title, startTime, endTime };
+
+    private static string Availability(string startTime, string endTime, int minimumCapacity) =>
+        $"{AvailabilityPath}?startTime={Uri.EscapeDataString(startTime)}&endTime={Uri.EscapeDataString(endTime)}&minimumCapacity={minimumCapacity}";
 
     private static async Task<BookingResponse> CreateAsync(HttpClient client, Session session, object slot) =>
         await ReadDataAsync<BookingResponse>(await SendAsync(client, HttpMethod.Post, BookingPath, session, slot), HttpStatusCode.Created);

@@ -141,6 +141,9 @@ public static class ErrorMessages
             [nameof(ValidationMessages.InvalidValue)] = new(
                 "Enter a valid value.",
                 "أدخل قيمة صالحة."),
+            [nameof(ValidationMessages.BookingTimestamp)] = new(
+                "Enter an ISO 8601 timestamp with Z or a numeric UTC offset.",
+                "أدخل تاريخًا ووقتًا بصيغة ISO 8601 مع Z أو إزاحة رقمية عن التوقيت العالمي المنسق."),
             [nameof(ValidationMessages.RequestBodyRequired)] = new(
                 "Provide a request body.",
                 "أرسل محتوى الطلب."),

@@ -23,7 +23,7 @@ internal static class ApiErrorResponses
         messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => ValidationMessages.InvalidValue);
     }
 
-    public static IActionResult FromModelState(ActionContext context)
+    public static BadRequestObjectResult FromModelState(ActionContext context)
     {
         var details = new Dictionary<string, ErrorTranslation[]>();
         foreach (var (field, entry) in context.ModelState)

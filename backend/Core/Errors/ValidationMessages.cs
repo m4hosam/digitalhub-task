@@ -14,6 +14,7 @@ public static class ValidationMessages
     public static string SortDirection => Pack(nameof(SortDirection));
     public static string PageOffset => Pack(nameof(PageOffset));
     public static string InvalidValue => Pack(nameof(InvalidValue));
+    public static string BookingTimestamp => Pack(nameof(BookingTimestamp));
     public static string RequestBodyRequired => Pack(nameof(RequestBodyRequired));
 
     public static ErrorTranslation GetTranslations(string? message)

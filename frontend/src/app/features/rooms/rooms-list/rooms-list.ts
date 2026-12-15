@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Card } from 'primeng/card';
+import { ButtonDirective } from 'primeng/button';
 import { BehaviorSubject, switchMap } from 'rxjs';
 import { loadState, LoadState } from '../../../core/api/load-state';
 import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
 import { Loading } from '../../../shared/loading/loading';
 import { Room } from '../room.model';
+import { RoomGrid } from '../room-grid/room-grid';
 import { RoomsService } from '../rooms.service';
 
 @Component({
   selector: 'app-rooms-list',
-  imports: [RouterLink, Card, ErrorMessage, Loading],
+  imports: [RouterLink, ButtonDirective, RoomGrid, ErrorMessage, Loading],
   templateUrl: './rooms-list.html',
   styleUrl: './rooms-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

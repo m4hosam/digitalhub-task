@@ -15,10 +15,17 @@ internal sealed class BookingRepository(ApplicationDbContext database) : IBookin
     private const int SqliteLocked = 6;
 
     public async Task<IReadOnlyList<RoomResponse>> ListRoomsAsync(CancellationToken cancellationToken) =>
-        await database.Rooms.AsNoTracking()
-            .OrderBy(room => room.Id)
-            .Select(room => new RoomResponse(room.Id, room.Name, room.Capacity, room.Floor))
-            .ToListAsync(cancellationToken);
+        await ProjectRooms(database.Rooms).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<RoomResponse>> FindAvailableRoomsAsync(
+        DateTime startTimeUtc, DateTime endTimeUtc, int minimumCapacity, CancellationToken cancellationToken)
+    {
+        var overlaps = OverlappingBookings(startTimeUtc, endTimeUtc);
+        var availableRooms = database.Rooms.Where(room => room.Capacity >= minimumCapacity &&
+            !overlaps.Any(booking => booking.RoomId == room.Id));
+
+        return await ProjectRooms(availableRooms).ToListAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<BookingResponse>> GetScheduleAsync(
         int roomId, DateTime opensAtUtc, DateTime closesAtUtc, string viewerId, CancellationToken cancellationToken)
@@ -43,10 +50,8 @@ internal sealed class BookingRepository(ApplicationDbContext database) : IBookin
             await using var transaction = await database.Database.UseTransactionAsync(sqliteTransaction, cancellationToken);
 
             await EnsureRoomExistsAsync(booking.RoomId, cancellationToken);
-            var overlaps = await database.Bookings.AnyAsync(existing =>
-                existing.RoomId == booking.RoomId &&
-                existing.StartTimeUtc < booking.EndTimeUtc &&
-                existing.EndTimeUtc > booking.StartTimeUtc, cancellationToken);
+            var overlaps = await OverlappingBookings(booking.StartTimeUtc, booking.EndTimeUtc)
+                .AnyAsync(existing => existing.RoomId == booking.RoomId, cancellationToken);
             if (overlaps)
             {
                 throw new ConflictException(ErrorKeys.BookingOverlap);
@@ -77,6 +82,13 @@ internal sealed class BookingRepository(ApplicationDbContext database) : IBookin
 
     public Task<bool> BookingExistsAsync(int id, CancellationToken cancellationToken) =>
         database.Bookings.AnyAsync(booking => booking.Id == id, cancellationToken);
+
+    private IQueryable<Booking> OverlappingBookings(DateTime startTimeUtc, DateTime endTimeUtc) =>
+        database.Bookings.Where(booking => booking.StartTimeUtc < endTimeUtc && booking.EndTimeUtc > startTimeUtc);
+
+    private static IQueryable<RoomResponse> ProjectRooms(IQueryable<Room> rooms) =>
+        rooms.OrderBy(room => room.Id)
+            .Select(room => new RoomResponse(room.Id, room.Name, room.Capacity, room.Floor));
 
     private async Task EnsureRoomExistsAsync(int roomId, CancellationToken cancellationToken)
     {

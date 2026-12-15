@@ -1,0 +1,83 @@
+<a class="back-link" routerLink="/rooms">
+  <i class="pi pi-arrow-left directional-icon" aria-hidden="true"></i> {{ i18n.t('allRooms') }}
+</a>
+
+<h1>{{ i18n.t('findAvailableRooms') }}</h1>
+
+<form class="search-form" [formGroup]="form" (ngSubmit)="search()" aria-describedby="availability-hours">
+  @let dateInvalid = form.controls.date.touched && form.controls.date.invalid;
+  @let capacityInvalid = form.controls.capacity.touched && form.controls.capacity.invalid;
+  @let invalidTime = timeError();
+  @let loading = result()?.state?.status === 'loading';
+
+  <div class="search-fields">
+    <div class="field">
+      <label for="availability-date">{{ i18n.t('availabilityDate') }}</label>
+      <p-datepicker inputId="availability-date" formControlName="date" [minDate]="earliestDate"
+        [dateFormat]="i18n.language() === 'ar' ? 'd MM yy' : 'dd M yy'" [readonlyInput]="true"
+        [showIcon]="true" iconDisplay="input" [fluid]="true" [required]="true" [invalid]="dateInvalid"
+        [pt]="{ pcInputText: { root: { 'aria-invalid': dateInvalid, 'aria-describedby': dateInvalid ? 'availability-date-error' : null } } }" />
+      @if (dateInvalid) {
+        <small id="availability-date-error" class="field-error">{{ i18n.t('availabilityDateRequired') }}</small>
+      }
+    </div>
+    <div class="field">
+      <label for="availability-start">{{ i18n.t('startTime') }}</label>
+      <input pInputText id="availability-start" type="time" formControlName="start" required
+        [invalid]="!!invalidTime" [attr.aria-invalid]="!!invalidTime"
+        [attr.aria-describedby]="invalidTime ? 'availability-time-error' : null">
+    </div>
+    <div class="field">
+      <label for="availability-end">{{ i18n.t('endTime') }}</label>
+      <input pInputText id="availability-end" type="time" formControlName="end" required
+        [invalid]="!!invalidTime" [attr.aria-invalid]="!!invalidTime"
+        [attr.aria-describedby]="invalidTime ? 'availability-time-error' : null">
+    </div>
+    <div class="field">
+      <label for="availability-capacity">{{ i18n.t('minimumCapacity') }}</label>
+      <input pInputText id="availability-capacity" type="number" formControlName="capacity" required
+        min="1" [max]="maximumCapacity" step="1" [invalid]="capacityInvalid"
+        [attr.aria-invalid]="capacityInvalid"
+        [attr.aria-describedby]="capacityInvalid ? 'availability-capacity-error' : null">
+      @if (capacityInvalid) {
+        <small id="availability-capacity-error" class="field-error">{{ i18n.t('minimumCapacityInvalid') }}</small>
+      }
+    </div>
+  </div>
+
+  @if (invalidTime) {
+    <small id="availability-time-error" class="field-error" role="alert">{{ i18n.t(invalidTime) }}</small>
+  }
+
+  <div class="search-actions">
+    <small id="availability-hours" class="field-hint">{{ i18n.t('bookingTimeHint') }}</small>
+    <p-button type="submit" [label]="i18n.t('searchRooms')" icon="pi pi-search" [loading]="loading" />
+  </div>
+</form>
+
+@if (result(); as match) {
+  <section class="search-results" aria-labelledby="availability-results">
+    @let state = match.state;
+    <header>
+      <h2 id="availability-results">{{ i18n.t('availableRooms') }}</h2>
+      @if (state.status === 'ready' && state.data.length) {
+        <span role="status">{{ i18n.count('rooms', state.data.length) }}</span>
+      }
+    </header>
+    @switch (state.status) {
+      @case ('loading') {
+        <app-loading [label]="i18n.t('searchingRooms')" />
+      }
+      @case ('error') {
+        <app-error-message [error]="state.error" [retryable]="true" (retry)="search()" />
+      }
+      @case ('ready') {
+        @if (state.data.length) {
+          <app-room-grid [rooms]="state.data" [date]="match.date" />
+        } @else {
+          <p class="empty" role="status">{{ i18n.t('noAvailableRooms') }}</p>
+        }
+      }
+    }
+  </section>
+}

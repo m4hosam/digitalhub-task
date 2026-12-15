@@ -17,7 +17,7 @@ Trust `digitalhub-root.crt` in your system or browser certificate store once. On
 Import-Certificate -FilePath ..\digitalhub-root.crt -CertStoreLocation Cert:\CurrentUser\Root
 ```
 
-Open [https://localhost:8443](https://localhost:8443/) and select **Create an account**. Compose runs the production build, applies SQLite migrations automatically, and serves the UI and API over the same HTTPS origin. Set `DIGITALHUB_HTTPS_PORT` if port `8443` is already in use.
+Open [https://localhost:8443](https://localhost:8443/) and select **Demo Alice**, **Demo Bob**, or **Create an account**. Compose runs the production build, applies SQLite migrations, seeds the demo accounts, and serves the UI and API over the same HTTPS origin. Set `DIGITALHUB_HTTPS_PORT` if port `8443` is already in use.
 
 `docker compose logs -f` follows both services. `docker compose down` stops the stack and keeps the database, session keys, and local HTTPS certificate. `docker compose down --volumes` deletes them.
 
@@ -45,7 +45,7 @@ dotnet dev-certs https --export-path .ssl/localhost.pem --format PEM --no-passwo
 npm run start:https
 ```
 
-Open [DigitalHub Rooms](https://localhost:4200). Select **Create an account** to register with a display name, username, and password. The app signs you in and opens the page you originally requested, or the room directory if you came directly to registration. In Development, you can also select **Demo Alice** or **Demo Bob** to sign in immediately. Choose a room, pick a date, and select **New booking**. The schedule shows **Cancel** for bookings created by the signed-in user.
+Open [DigitalHub Rooms](https://localhost:4200). Select **Create an account** to register with a display name, username, and password. The app signs you in and opens the page you originally requested, or the room directory if you came directly to registration. You can also select **Demo Alice** or **Demo Bob** to sign in immediately. Choose a room, pick a date, and select **New booking**. The schedule shows **Cancel** for bookings created by the signed-in user.
 
 In the room directory, select **Find available rooms**. Enter a Cairo date, start and end times, and the minimum number of seats. Select **Book** on a result to open the booking form with the selected date and times. After you confirm the booking, select **View schedule** in the confirmation to see the new booking on the booked date.
 
@@ -58,7 +58,7 @@ See the [frontend development guide](frontend/General-Structure.md) for the rout
 - `frontend/src/app/core` holds the API envelope, error and session interceptors, authentication guard, and workspace layout.
 - `frontend/src/app/shared` holds common loading, error, and confirmation components.
 - `frontend/src/app/features` holds the lazy-loaded sign-in page, room directory at `/rooms`, availability search at `/rooms/availability`, and schedule and booking form at `/rooms/:id/schedule`. The schedule’s selected Cairo date can be shared through the `date` query parameter in `yyyy-MM-dd` format.
-- `frontend/src/environments` holds the API base URL and development demo-account setting.
+- `frontend/src/environments` holds the API base URL and demo account settings shared by all builds.
 
 Run `npm test -- --watch=false` and `npm run build` from `frontend`. The tests cover Cairo daylight-saving conversion, booking time boundaries, and error localization. Run `dotnet test DigitalHub.slnx` from `backend` for the booking-rule unit tests and API integration tests.
 
@@ -67,12 +67,12 @@ GitHub Actions builds and tests both apps on pull requests targeting `dev`. Each
 ### Assumptions and future work
 
 - The office uses Cairo time. The booking form shows the current account in **Booked by**, and the API assigns ownership. The server makes the final overlap check and returns a conflict if another employee takes the slot.
-- The Angular development server proxies `/api` to the local HTTPS API. For production, serve `frontend/dist/digitalhub-frontend/browser` over HTTPS, route `/api` to the backend, and serve `index.html` for Angular routes. The production build hides the one-click demo accounts.
+- The Angular development server proxies `/api` to the local HTTPS API. For production, serve `frontend/dist/digitalhub-frontend/browser` over HTTPS, route `/api` to the backend, and serve `index.html` for Angular routes.
 - Automated browser regression tests would be a useful addition.
 
 ### Authentication
 
-Register with a username and a password of 8–128 characters. On Development startup, the API creates these demo accounts in a fresh database. [Development settings](backend/WebApi/appsettings.Development.json)
+Register with a username and a password of 8–128 characters. At startup in any environment, the API adds these shared demo accounts if they are missing. [API settings](backend/WebApi/appsettings.json)
 
 | Username | Demo password |
 | --- | --- |
@@ -125,6 +125,8 @@ For deployments outside Development, the allowlist is empty by default. Set `Cor
 ### SQLite configuration and migrations
 
 The default connection string creates `backend/WebApi/digitalhub.db` when you apply the migrations. Set `ConnectionStrings__AppDb` to use another SQLite database. Ordinary relative database paths resolve from the API content root. [API settings](backend/WebApi/appsettings.json)
+
+Apply migrations before starting the API when automatic migrations are disabled. Development and Docker Compose apply them on startup. Set `Database__MigrateOnStartup=true` to enable automatic migrations in other deployments.
 
 After changing the data model, run the following from `backend`. Review the generated migration and snapshot before applying it.
 

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace WebApi.Authentication;
 
-internal static class DevelopmentAccounts
+internal static class DemoAccounts
 {
     private const string PreviousDefaultPassword = "Password123!Demo";
 
@@ -21,7 +21,7 @@ internal static class DevelopmentAccounts
             bobPassword is not { Length: >= AccountPasswordValidator.MinLength and <= AccountPasswordValidator.MaxLength })
         {
             throw new InvalidOperationException(
-                $"Configure both development seed passwords with {AccountPasswordValidator.MinLength}–{AccountPasswordValidator.MaxLength} characters each.");
+                $"Configure both demo account passwords with {AccountPasswordValidator.MinLength}–{AccountPasswordValidator.MaxLength} characters each.");
         }
 
         await using var scope = app.Services.CreateAsyncScope();
@@ -43,7 +43,7 @@ internal static class DevelopmentAccounts
                 new ApplicationUser { UserName = username, DisplayName = displayName }, password);
             if (!created.Succeeded)
             {
-                throw new InvalidOperationException($"Could not create development account '{username}'.");
+                throw new InvalidOperationException($"Could not create demo account '{username}'.");
             }
             return;
         }
@@ -56,7 +56,7 @@ internal static class DevelopmentAccounts
         var changed = await users.ChangePasswordAsync(user, PreviousDefaultPassword, password);
         if (!changed.Succeeded && !changed.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.PasswordMismatch)))
         {
-            throw new InvalidOperationException($"Could not update the password for development account '{username}'.");
+            throw new InvalidOperationException($"Could not update the password for demo account '{username}'.");
         }
     }
 }

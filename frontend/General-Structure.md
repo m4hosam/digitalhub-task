@@ -11,7 +11,7 @@ DigitalHub Rooms is an Angular 21 app using standalone components and PrimeNG 21
 | [`src/app/features/rooms/`](src/app/features/rooms) | Room directory, reusable room grid, availability search, and `RoomsService` |
 | [`src/app/features/bookings/`](src/app/features/bookings) | Room schedule, reusable booking form, booking models, `BookingsService`, and Cairo time helpers |
 | [`src/app/shared/`](src/app/shared) | Reusable loading, error, confirmation, branding, and language controls |
-| [`src/environments/`](src/environments) | API base URL and development demo-account settings |
+| [`src/environments/`](src/environments) | API base URL and demo account settings shared by all builds |
 | [`src/styles.css`](src/styles.css) and [`public/`](public) | Global styling, design tokens, and static assets |
 
 ## Routes and booking flow
@@ -42,7 +42,7 @@ The schedule reads its day from `?date=yyyy-MM-dd` and defaults to today in Cair
 
 ## Run and verify
 
-Follow the [local HTTPS setup](../README.md#run-locally). The Angular dev server forwards `/api` to the local API at `https://localhost:7080`. `angular.json` swaps in the development environment with demo accounts when serving locally. [Angular configuration](angular.json) · [Development proxy](proxy.conf.json)
+Follow the [local HTTPS setup](../README.md#run-locally). The Angular dev server forwards `/api` to the local API at `https://localhost:7080`. [Angular configuration](angular.json) · [Development proxy](proxy.conf.json)
 
 Run these commands from `frontend`.
 

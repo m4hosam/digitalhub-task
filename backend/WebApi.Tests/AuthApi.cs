@@ -13,7 +13,7 @@ namespace WebApi.Tests;
 
 internal sealed class AuthApi(
     string environment = "Development", string? seedPassword = null, string? databasePath = null,
-    DateTimeOffset? fixedUtcNow = null) : WebApplicationFactory<AuthController>
+    DateTimeOffset? fixedUtcNow = null, bool migrateOnStartup = false) : WebApplicationFactory<AuthController>
 {
     public string DatabasePath { get; } = databasePath ?? Path.Combine(Path.GetTempPath(), $"digitalhub-api-{Guid.NewGuid():N}.db");
     public TestClock Clock { get; } = new(fixedUtcNow);
@@ -34,13 +34,18 @@ internal sealed class AuthApi(
 
     protected override IHost CreateHost(IHostBuilder builder)
     {
-        builder.ConfigureHostConfiguration(values => values.AddInMemoryCollection(new Dictionary<string, string?>
+        var settings = new Dictionary<string, string?>
         {
             [HostDefaults.EnvironmentKey] = environment,
             ["ConnectionStrings:AppDb"] = $"Data Source={DatabasePath};Pooling=False;Default Timeout=5",
-            ["Auth:SeedUsers:AlicePassword"] = seedPassword,
-            ["Auth:SeedUsers:BobPassword"] = seedPassword
-        }));
+            ["Database:MigrateOnStartup"] = migrateOnStartup.ToString()
+        };
+        if (seedPassword is not null)
+        {
+            settings["Auth:SeedUsers:AlicePassword"] = seedPassword;
+            settings["Auth:SeedUsers:BobPassword"] = seedPassword;
+        }
+        builder.ConfigureHostConfiguration(values => values.AddInMemoryCollection(settings));
         return base.CreateHost(builder);
     }
 

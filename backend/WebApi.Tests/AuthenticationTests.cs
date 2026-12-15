@@ -177,28 +177,23 @@ public sealed class AuthenticationTests
     }
 
     [Fact]
-    public async Task DevelopmentSeedsAreIdempotentAndProductionAllowsPublicRegistration()
+    public async Task ProductionSeedsDemoAccountsAndAllowsPublicRegistration()
     {
-        await using var first = new AuthApi(seedPassword: Password);
+        const string demoPassword = "Password123!";
+        await using var first = new AuthApi(environment: Environments.Production, migrateOnStartup: true);
         string aliceId;
         using (var client = first.CreateAuthClient())
         {
-            aliceId = (await ReadSessionAsync(await LoginAsync(client, "demo.alice"))).UserId;
-            await ReadSessionAsync(await LoginAsync(client, "demo.bob"));
+            aliceId = (await ReadSessionAsync(await LoginAsync(client, "demo.alice", demoPassword))).UserId;
+            await ReadSessionAsync(await LoginAsync(client, "demo.bob", demoPassword));
+            await ReadDataAsync(await RegisterAsync(client, "public.user"), HttpStatusCode.Created);
         }
 
-        await using var restarted = new AuthApi(seedPassword: "changed seed password", databasePath: first.DatabasePath);
-        using (var client = restarted.CreateAuthClient())
-        {
-            Assert.Equal(aliceId, (await ReadSessionAsync(await LoginAsync(client, "demo.alice"))).UserId);
-        }
-
-        await using var production = new AuthApi(environment: Environments.Production, seedPassword: Password);
-        using var productionClient = production.CreateAuthClient();
-        await production.MigrateAsync();
-        await ExpectErrorAsync(await LoginAsync(productionClient, "demo.alice"),
-            HttpStatusCode.Unauthorized, "invalid_credentials");
-        await ReadDataAsync(await RegisterAsync(productionClient, "public.user"), HttpStatusCode.Created);
+        await using var restarted = new AuthApi(environment: Environments.Production,
+            seedPassword: "changed seed password", databasePath: first.DatabasePath);
+        using var restartedClient = restarted.CreateAuthClient();
+        Assert.Equal(aliceId, (await ReadSessionAsync(await LoginAsync(restartedClient, "demo.alice", demoPassword))).UserId);
+        await ReadSessionAsync(await LoginAsync(restartedClient, "public.user"));
     }
 
     [Fact]
@@ -223,7 +218,7 @@ public sealed class AuthenticationTests
     [Fact]
     public async Task UpgradingTheDatabasePreservesUsersAndExistingCookieSessions()
     {
-        await using var app = new AuthApi(environment: Environments.Production);
+        await using var app = new AuthApi(environment: Environments.Production, seedPassword: "");
         using var client = app.CreateAuthClient();
         await app.MigrateAsync("20261214215513_AddAuthentication");
         var profile = await ReadDataAsync(await RegisterAsync(client, "existing.user"), HttpStatusCode.Created);

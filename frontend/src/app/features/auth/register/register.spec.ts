@@ -29,6 +29,7 @@ describe('Registration flow', () => {
     expect(registerLink.textContent).toContain('Create an account');
     registerLink.click();
     await vi.waitFor(() => expect(harness.routeNativeElement?.querySelector('#display-name')).toBeTruthy());
+    harness.detectChanges();
 
     const view = harness.routeNativeElement!;
     const displayName = view.querySelector<HTMLInputElement>('#display-name')!;

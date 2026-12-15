@@ -168,6 +168,8 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Databas
     await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
 }
 
+await DemoAccounts.SeedAsync(app);
+
 if (!string.IsNullOrWhiteSpace(knownProxy))
 {
     app.UseForwardedHeaders();
@@ -193,7 +195,6 @@ app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"),
 
 if (app.Environment.IsDevelopment())
 {
-    await DevelopmentAccounts.SeedAsync(app);
     app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(options =>
     {

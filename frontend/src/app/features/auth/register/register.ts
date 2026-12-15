@@ -10,7 +10,7 @@ import { roomsReturnUrl } from '../../../core/auth/auth.guard';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18n } from '../../../core/i18n/i18n';
 import { ErrorMessage } from '../../../shared/error-message/error-message';
-import { AuthLayout } from '../auth-layout';
+import { AuthLayout } from '../auth-layout/auth-layout';
 
 @Component({
   selector: 'app-register',

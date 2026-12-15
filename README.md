@@ -60,7 +60,9 @@ See the [frontend development guide](frontend/General-Structure.md) for the rout
 - `frontend/src/app/features` holds the lazy-loaded sign-in page, room directory at `/rooms`, availability search at `/rooms/availability`, and schedule and booking form at `/rooms/:id/schedule`. The schedule’s selected Cairo date can be shared through the `date` query parameter in `yyyy-MM-dd` format.
 - `frontend/src/environments` holds the API base URL and development demo-account setting.
 
-Run `npm test -- --watch=false` and `npm run build` from `frontend`. The tests cover Cairo daylight-saving conversion, booking time boundaries, and error localization. Run `dotnet test DigitalHub.slnx` from `backend` for the API integration tests.
+Run `npm test -- --watch=false` and `npm run build` from `frontend`. The tests cover Cairo daylight-saving conversion, booking time boundaries, and error localization. Run `dotnet test DigitalHub.slnx` from `backend` for the booking-rule unit tests and API integration tests.
+
+GitHub Actions builds and tests both apps on pull requests targeting `dev`. Each successful job uploads its build under **Artifacts** in the workflow run, as `digitalhub-api` or `digitalhub-frontend`.
 
 ### Assumptions and future work
 

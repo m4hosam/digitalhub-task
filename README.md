@@ -28,7 +28,7 @@ npm start -- --ssl-cert .ssl/localhost.pem --ssl-key .ssl/localhost.key
 
 Open [DigitalHub Rooms](https://localhost:4200). Select **Create an account** to register with a display name, username, and password. The app signs you in and opens the page you originally requested, or the room directory if you came directly to registration. In Development, you can also select **Demo Alice** or **Demo Bob** to sign in immediately. Choose a room, pick a date, and select **New booking**. The schedule shows **Cancel** for bookings created by the signed-in user.
 
-In the room directory, select **Find available rooms**. Enter a Cairo date, start and end times, and the minimum number of seats. Each result links to that room’s schedule for the selected date.
+In the room directory, select **Find available rooms**. Enter a Cairo date, start and end times, and the minimum number of seats. Select **Book** on a result to open the booking form with the selected date and times. **View schedule** opens the room’s schedule for that date.
 
 Use **English** or **العربية** in the header to switch languages. The browser remembers the selection. Arabic uses a right-to-left layout. Validation messages and API errors follow the selected language.
 

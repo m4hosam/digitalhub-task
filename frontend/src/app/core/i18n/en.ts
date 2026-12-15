@@ -73,6 +73,7 @@ export const en = {
   keepBooking: 'Keep booking',
   bookingCreated: 'Room booked',
   bookingCancelled: 'Booking cancelled',
+  book: 'Book',
   bookRoom: 'Book {value}',
   meetingTitle: 'Meeting title',
   meetingTitlePlaceholder: 'e.g. Sprint planning',

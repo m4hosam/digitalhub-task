@@ -9,10 +9,16 @@
       </div>
       <h3><bdi>{{ room.name }}</bdi></h3>
       <p class="capacity"><i class="pi pi-users" aria-hidden="true"></i> {{ i18n.count('seats', room.capacity) }}</p>
-      <a class="room-link" [routerLink]="['/rooms', room.id, 'schedule']" [queryParams]="{ date: date() }"
-         [attr.aria-label]="i18n.t('viewRoomSchedule', room.name)">
-        {{ i18n.t('viewSchedule') }}<i class="pi pi-arrow-right directional-icon" aria-hidden="true"></i>
-      </a>
+      <div class="room-actions">
+        <a class="room-link" [routerLink]="['/rooms', room.id, 'schedule']" [queryParams]="{ date: date() }"
+           [attr.aria-label]="i18n.t('viewRoomSchedule', room.name)">
+          {{ i18n.t('viewSchedule') }}<i class="pi pi-arrow-right directional-icon" aria-hidden="true"></i>
+        </a>
+        @if (bookable()) {
+          <button #trigger pButton type="button" class="book-button" [attr.aria-label]="i18n.t('bookRoom', room.name)"
+            (click)="book.emit({ room, trigger })">{{ i18n.t('book') }}</button>
+        }
+      </div>
     </article>
   </p-card>
 }

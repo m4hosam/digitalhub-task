@@ -21,6 +21,11 @@ const dayFormatters = {
 export type BookingTimeError = 'invalidBookingTime' | 'endTimeBeforeStart' | 'outsideOfficeHours'
   | 'pastStartTime' | 'bookingTooLong';
 
+export interface BookingTimes {
+  start: string;
+  end: string;
+}
+
 export function officeToday(now = new Date()): string {
   return dateKey(TZDate.tz(officeZone, now.getTime()));
 }
@@ -73,7 +78,7 @@ export function timeMinutes(time: string): number {
   return hours * 60 + minutes;
 }
 
-export function initialBookingTimes(key: string, now = new Date()): { start: string; end: string } | null {
+export function initialBookingTimes(key: string, now = new Date()): BookingTimes | null {
   const opening = timeMinutes(openingTime);
   const closing = timeMinutes(closingTime);
   const elapsed = now.getTime() - bookingInstant(key, openingTime).getTime();

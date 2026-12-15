@@ -2,7 +2,7 @@
   <i class="pi pi-arrow-left directional-icon" aria-hidden="true"></i> {{ i18n.t('allRooms') }}
 </a>
 
-<h1>{{ i18n.t('findAvailableRooms') }}</h1>
+<h1 #heading tabindex="-1">{{ i18n.t('findAvailableRooms') }}</h1>
 
 <form class="search-form" [formGroup]="form" (ngSubmit)="search()" aria-describedby="availability-hours">
   @let dateInvalid = form.controls.date.touched && form.controls.date.invalid;
@@ -73,11 +73,18 @@
       }
       @case ('ready') {
         @if (state.data.length) {
-          <app-room-grid [rooms]="state.data" [date]="match.date" />
+          <app-room-grid [rooms]="state.data" [date]="match.slot.date" [bookable]="true"
+            (book)="openBooking($event.room, match.slot, $event.trigger)" />
         } @else {
           <p class="empty" role="status">{{ i18n.t('noAvailableRooms') }}</p>
         }
       }
     }
   </section>
+}
+
+@if (booking(); as selected) {
+  <app-booking-form [room]="selected.room" [date]="selected.slot.date" [initialTimes]="selected.slot.times"
+    [bookedBy]="selected.bookedBy" (closed)="closeBooking()" (created)="onCreated($event)"
+    (conflict)="refreshAvailability()" />
 }

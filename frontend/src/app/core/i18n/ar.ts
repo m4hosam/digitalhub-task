@@ -75,6 +75,7 @@ export const ar: Record<MessageKey, string> = {
   keepBooking: 'الإبقاء على الحجز',
   bookingCreated: 'تم حجز الغرفة',
   bookingCancelled: 'تم إلغاء الحجز',
+  book: 'احجز',
   bookRoom: 'احجز غرفة {value}',
   meetingTitle: 'عنوان الاجتماع',
   meetingTitlePlaceholder: 'مثال: تخطيط دورة العمل',

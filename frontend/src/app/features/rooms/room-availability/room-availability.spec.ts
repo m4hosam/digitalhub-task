@@ -22,10 +22,7 @@ describe('Room availability', () => {
 
   it('searches from the room directory in Cairo time and links results to the selected date', async () => {
     const harness = await RouterTestingHarness.create();
-    const directory = harness.navigateByUrl('/rooms');
-    const session = await vi.waitFor(() => http.expectOne(apiUrl('/auth/me')));
-    session.flush({ data: { id: 'alice', username: 'demo.alice', displayName: 'Alice' }, error: null });
-    await directory;
+    await openAsAlice(harness, http, '/rooms');
     const rooms = await vi.waitFor(() => http.expectOne(apiUrl('/rooms')));
     rooms.flush({ data: [], error: null });
     harness.detectChanges();
@@ -38,24 +35,23 @@ describe('Room availability', () => {
     });
     const capacity = form.querySelector<HTMLInputElement>('#availability-capacity')!;
     const endTime = form.querySelector<HTMLInputElement>('#availability-end')!;
-    const submit = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
     const availability = apiUrl('/rooms/availability');
 
     fill(capacity, '1.5');
-    submit();
+    submit(form);
     harness.detectChanges();
     expect(capacity.getAttribute('aria-invalid')).toBe('true');
     http.expectNone((request) => request.url === availability);
 
     fill(capacity, '8');
     fill(endTime, '08:00');
-    submit();
+    submit(form);
     harness.detectChanges();
     expect(form.textContent).toContain('End time must be after start time.');
     http.expectNone((request) => request.url === availability);
 
     fill(endTime, '09:30');
-    submit();
+    submit(form);
     const firstSearch = http.expectOne((request) => request.url === availability);
     expect(firstSearch.request.params.get('startTime')).toBe('2027-06-01T05:00:00.000Z');
     expect(firstSearch.request.params.get('endTime')).toBe('2027-06-01T06:30:00.000Z');
@@ -64,13 +60,13 @@ describe('Room availability', () => {
 
     fill(capacity, '15');
     expect(firstSearch.cancelled).toBe(true);
-    submit();
+    submit(form);
     http.expectOne((request) => request.url === availability).flush({ data: [], error: null });
     harness.detectChanges();
     expect(harness.routeNativeElement?.textContent).toContain('No rooms match');
 
     fill(capacity, '8');
-    submit();
+    submit(form);
     http.expectOne((request) => request.url === availability).flush({
       data: [{ id: 3, name: 'Nile', capacity: 8, floor: 2 }], error: null,
     });
@@ -79,9 +75,83 @@ describe('Room availability', () => {
     expect(schedule?.getAttribute('href')).toBe('/rooms/3/schedule?date=2027-06-01');
     expect(harness.routeNativeElement?.querySelector('app-room-grid')?.textContent).toContain('Nile');
   });
+
+  it('books from the results with the selected date and times and refreshes the same search', async () => {
+    const harness = await RouterTestingHarness.create();
+    await openAsAlice(harness, http, '/rooms/availability');
+    const view = harness.routeNativeElement!;
+    const nile = { id: 3, name: 'Nile', capacity: 8, floor: 2 };
+    const lotus = { id: 4, name: 'Lotus', capacity: 10, floor: 2 };
+    const startTime = '2027-06-03T08:15:00.000Z';
+    const endTime = '2027-06-03T09:45:00.000Z';
+    const flushSearch = (rooms: typeof nile[]) => {
+      const search = http.expectOne((request) => request.url === apiUrl('/rooms/availability'));
+      expect(search.request.params.get('startTime')).toBe(startTime);
+      expect(search.request.params.get('endTime')).toBe(endTime);
+      expect(search.request.params.get('minimumCapacity')).toBe('8');
+      search.flush({ data: rooms, error: null });
+      harness.detectChanges();
+    };
+
+    view.querySelector<HTMLInputElement>('#availability-date')!.dispatchEvent(new FocusEvent('focus'));
+    harness.detectChanges();
+    view.querySelector<HTMLElement>('[data-date="2027-5-3"]')!.click();
+    fill(view.querySelector<HTMLInputElement>('#availability-start')!, '11:15');
+    fill(view.querySelector<HTMLInputElement>('#availability-end')!, '12:45');
+    fill(view.querySelector<HTMLInputElement>('#availability-capacity')!, '8');
+    submit(view.querySelector('.search-form')!);
+    flushSearch([nile, lotus]);
+    expect(view.querySelectorAll('.book-button')).toHaveLength(2);
+
+    const openBooking = (name: string) => {
+      view.querySelector<HTMLButtonElement>(`.book-button[aria-label*="${name}"]`)!.click();
+      harness.detectChanges();
+      const form = view.querySelector<HTMLFormElement>('.booking-form')!;
+      expect(form.querySelector<HTMLInputElement>('#booking-start')?.value).toBe('11:15');
+      expect(form.querySelector<HTMLInputElement>('#booking-end')?.value).toBe('12:45');
+      expect(form.querySelector<HTMLInputElement>('#booked-by')?.value).toBe('Alice');
+      expect(view.querySelector('.booking-day')?.textContent).toContain('3 June 2027');
+      return form;
+    };
+    const submitBooking = (form: HTMLFormElement, roomId: number) => {
+      fill(form.querySelector<HTMLInputElement>('#booking-title')!, 'Sprint planning');
+      submit(form);
+      http.expectOne(apiUrl('/auth/csrf')).flush({ data: { csrfToken: 'booking-token' }, error: null });
+      const booking = http.expectOne({ method: 'POST', url: apiUrl('/bookings') });
+      expect(booking.request.body).toEqual({ roomId, title: 'Sprint planning', startTime, endTime });
+      return booking;
+    };
+
+    const nileForm = openBooking('Nile');
+    submitBooking(nileForm, nile.id).flush({
+      data: null, error: { messageKey: 'booking_overlap', messageEn: 'This room is already booked for that time.' },
+    }, { status: 409, statusText: 'Conflict' });
+    flushSearch([lotus]);
+    expect(nileForm.textContent).toContain('This room is already booked for that time.');
+    nileForm.querySelector<HTMLButtonElement>('.form-actions button[type="button"]')!.click();
+    harness.detectChanges();
+
+    submitBooking(openBooking('Lotus'), lotus.id).flush({
+      data: { id: 12, roomId: lotus.id, title: 'Sprint planning', bookedBy: 'Alice', startTime, endTime }, error: null,
+    }, { status: 201, statusText: 'Created' });
+    flushSearch([]);
+    expect(view.querySelector('.booking-form')).toBeNull();
+    expect(view.textContent).toContain('No rooms match');
+  });
 });
+
+async function openAsAlice(harness: RouterTestingHarness, http: HttpTestingController, url: string): Promise<void> {
+  const navigation = harness.navigateByUrl(url);
+  const session = await vi.waitFor(() => http.expectOne(apiUrl('/auth/me')));
+  session.flush({ data: { id: 'alice', username: 'demo.alice', displayName: 'Alice' }, error: null });
+  await navigation;
+}
 
 function fill(input: HTMLInputElement, value: string): void {
   input.value = value;
   input.dispatchEvent(new Event('input'));
+}
+
+function submit(form: HTMLFormElement): void {
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
 }

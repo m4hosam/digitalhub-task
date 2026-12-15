@@ -14,7 +14,7 @@ import { Room } from '../../rooms/room.model';
 import { Booking } from '../booking.model';
 import { BookingsService } from '../bookings.service';
 import {
-  bookingInstant, BookingTimeError, formatDay, initialBookingTimes, validateBookingTime,
+  bookingInstant, BookingTimeError, BookingTimes, formatDay, initialBookingTimes, validateBookingTime,
 } from '../office-time';
 
 const timeFields = [
@@ -40,6 +40,7 @@ export class BookingForm implements OnInit {
   readonly room = input.required<Room>();
   readonly date = input.required<string>();
   readonly bookedBy = input.required<string>();
+  readonly initialTimes = input<BookingTimes>();
   readonly created = output<Booking>();
   readonly closed = output<void>();
   readonly conflict = output<void>();
@@ -58,7 +59,7 @@ export class BookingForm implements OnInit {
   protected readonly openTimePicker = signal<TimeField | null>(null);
 
   ngOnInit(): void {
-    const times = initialBookingTimes(this.date());
+    const times = this.initialTimes() ?? initialBookingTimes(this.date());
     if (times) {
       this.form.patchValue(times);
     }

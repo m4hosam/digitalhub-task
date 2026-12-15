@@ -66,10 +66,18 @@ Run `npm test -- --watch=false` and `npm run build` from `frontend`. The tests c
 
 GitHub Actions builds and tests both apps on pull requests targeting `dev`. Each successful job uploads its build under **Artifacts** in the workflow run, as `digitalhub-api` or `digitalhub-frontend`.
 
+### Deploy to MonsterASP.NET
+
+In **Git deploy**, connect the GitHub repository and choose **Build .NET app**. Pull the release branch, select `backend/WebApi/WebApi.csproj`, and click **Build & publish**. Publishing from the full repository uses Node.js and npm to build Angular into the API's `wwwroot`. Angular routes and `/api` then share the same origin. For an API-only publish, pass `-p:BuildAngularOnPublish=false`.
+
+In **Scripting → Environment variables**, set `Database__MigrateOnStartup` to `true` so the API applies SQLite migrations before seeding the demo accounts. Keep the live SQLite file between deployments. Enable HTTPS for the domain so browsers can send the secure session cookie, then enable the HTTP-to-HTTPS redirect once HTTPS responds. [MonsterASP.NET Git deploy guide](https://help.monsterasp.net/websites/git-deploy/github-repository)
+
+Check `/healthz`, open the app at the site root, and sign in with a demo account to verify that the published Angular build can reach the API.
+
 ### Assumptions and future work
 
 - The office uses Cairo time. The booking form shows the current account in **Booked by**, and the API assigns ownership. The server makes the final overlap check and returns a conflict if another employee takes the slot.
-- The Angular development server proxies `/api` to the local HTTPS API. For production, serve `frontend/dist/digitalhub-frontend/browser` over HTTPS, route `/api` to the backend, and serve `index.html` for Angular routes.
+- The Angular development server proxies `/api` to the local HTTPS API. In a split deployment, serve `frontend/dist/digitalhub-frontend/browser` over HTTPS, route `/api` to the backend, and serve `index.html` for Angular routes.
 - Automated browser regression tests would be a useful addition.
 
 ### Authentication

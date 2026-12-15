@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <UserSecretsId>DigitalHub.WebApi.Auth</UserSecretsId>
+    <AngularProjectDirectory>$(MSBuildProjectDirectory)/../../frontend</AngularProjectDirectory>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />
@@ -12,4 +13,16 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
+  <Target Name="PublishAngular" AfterTargets="ComputeFilesToPublish"
+          Condition="'$(BuildAngularOnPublish)' != 'false' and Exists('$(AngularProjectDirectory)/package.json')">
+    <Exec WorkingDirectory="$(AngularProjectDirectory)" Command="npm ci --no-audit --no-fund" />
+    <Exec WorkingDirectory="$(AngularProjectDirectory)" Command="npm run build" />
+    <ItemGroup>
+      <AngularPublishFiles Include="$(AngularProjectDirectory)/dist/digitalhub-frontend/browser/**/*" />
+      <ResolvedFileToPublish Include="@(AngularPublishFiles)">
+        <RelativePath>wwwroot/%(RecursiveDir)%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
 </Project>

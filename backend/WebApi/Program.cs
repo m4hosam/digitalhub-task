@@ -188,6 +188,14 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         not (ExternalServiceException or ServiceUnavailableException)
 });
 app.UseStatusCodePages(context => ApiErrorResponses.WriteAsync(context.HttpContext));
+
+var serveFrontend = app.Environment.WebRootFileProvider.GetFileInfo("index.html").Exists;
+if (serveFrontend)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
 app.UseRouting();
 app.UseCors(FrontendCorsPolicy);
 app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"),
@@ -209,4 +217,12 @@ app.UseAuthorization();
 app.UseMiddleware<CsrfProtection>((object)frontendOrigins);
 app.MapHealthChecks("/healthz").AllowAnonymous();
 app.MapControllers();
+
+if (serveFrontend)
+{
+    // Keep missing API and diagnostic endpoints on the normal HTTP error path.
+    app.MapFallbackToFile("{*path:nonfile:regex(^(?!(api|healthz|openapi|swagger)(/|$)))}", "index.html")
+        .AllowAnonymous();
+}
+
 await app.RunAsync();

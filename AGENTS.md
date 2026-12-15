@@ -4,7 +4,7 @@ Meeting-room booking app with an Angular frontend and an ASP.NET Core API backed
 
 - API, persistence, and integration tests → [backend/AGENTS.md](backend/AGENTS.md).
 - UI, translations, and client tests → [frontend/AGENTS.md](frontend/AGENTS.md).
-- Start with `rg` in the relevant feature directory and read the nearest tests. Use the [README](README.md#run-locally) for HTTPS setup and API examples, and the [assessment](DigitalHub_FullStack_Technical_Assessment.md) for original requirements.
+- Start with `rg` in the relevant feature directory and read the nearest tests. Use the [README](README.md#run-locally) for HTTPS setup and API examples.
 
 ## Shared contracts
 

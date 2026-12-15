@@ -1,0 +1,135 @@
+# .NET 10 SQLite development guide
+
+DigitalHub is a four-project ASP.NET Core Web API using EF Core 10 and SQLite.
+
+## Run locally
+
+From the `backend` directory, use the .NET 10 SDK to restore the local EF Core tool, build the solution, and start the API.
+
+```sh
+dotnet dev-certs https --trust
+dotnet tool restore
+dotnet build
+dotnet run --project WebApi
+```
+
+The development profile serves the API at `https://localhost:7080`, Swagger UI at `/swagger`, and the OpenAPI document at `/openapi/v1.json`. Development startup applies migrations to the default database at `WebApi/digitalhub.db`. Override `ConnectionStrings:AppDb` with the `ConnectionStrings__AppDb` environment variable. Ordinary relative database paths resolve from the API content root.
+
+Configure `Cors:AllowedOrigins` for browser clients on a different origin. [Frontend access](../README.md#frontend-access)
+
+## Project structure
+
+| Project | Responsibilities | Project references |
+| --- | --- | --- |
+| `Core` | Entities, DTOs, filters, repository contracts, exceptions, and error translations | None |
+| `Infrastructure` | SQLite, EF Core mappings, repositories, auditing, and migrations | `Core` |
+| `Services` | Business rules, mapping, query filters and sorting, and feature services | `Core` |
+| `WebApi` | Controllers, dependency injection, and HTTP responses | `Core`, `Infrastructure`, `Services` |
+
+### Add a feature
+
+1. **Define the entity and key.** Put the entity under `Core/Entities/<Feature>/`. Use `TransactionEntityBase` for a database-generated integer ID or `TransactionEntityBaseString` for an application-assigned string ID. For string keys, set `ValueGeneratedNever()` in the EF mapping and assign the ID during creation. Carry the same key type through the repository, service, and controller.
+2. **Define the models and filters.** Put the read and write DTOs under `Core/Models/<Feature>/` and the query model under `Core/FilterParamsModels/<Feature>/`. Implement `IEntityModel<TKey>` on the read DTO and expose `Version` for clients that edit or delete records. Put editable fields in the write DTO and derive the query model from `BaseFilterParams`. Add an optional lookup DTO when a smaller projection is useful.
+3. **Map the entity.** Add a `DbSet<TEntity>` to `ApplicationDbContext` and an `IEntityTypeConfiguration<TEntity>` under `Infrastructure/Persistence/Configuration/`. The context discovers configurations in the Infrastructure assembly. Use a plain SQLite table name and configure keys, relationships, indexes, and delete behavior for the feature. [DbContext](Infrastructure/Persistence/Data/ApplicationDbContext.cs)
+4. **Implement and register the service.** Extend `IGenericService<TKey, TRead, TWrite, TFilter>` with feature-specific operations. Derive from `GenericService<TEntity, TKey, TRead, TWrite, TFilter>` and inject `IGenericRepository<TEntity, TKey>`. Supply a read projection and its compiled mapping, then implement `CreateEntity` and `ApplyUpdate`. Use `ValidateWriteAsync` for business rules and override `ApplyFilters` and `ApplySorting` for query options the feature supports. Register the interface and implementation with `AddScoped` in `ServiceExtensions`. [Service registration](Services/DependencyInjection/ServiceExtensions.cs)
+5. **Expose the controller.** Give the concrete controller an explicit route and derive it from `GenericBaseController<TKey, TRead, TWrite, TService, TFilter>` for CRUD. Wrap custom endpoint results with `ApiResponse<T>.Success(result)` and document the HTTP status and response type in OpenAPI metadata. Apply the feature's authorization policies in WebApi. [Generic controller](WebApi/Controllers/GenericBase/GenericBaseController.cs)
+6. **Generate and apply a migration** when the persistence model changes. Review the generated migration and snapshot before applying it.
+
+```sh
+dotnet ef migrations add AddYourFeature --project Infrastructure --startup-project WebApi --output-dir Persistence/Migrations
+dotnet ef database update --project Infrastructure --startup-project WebApi
+```
+
+### Reads, writes, and concurrency
+
+- Keep filters and projections translatable to SQL. Read queries use no tracking and project into DTOs. Sort fields are explicitly allowed by the service. The repository adds the ID as a tie-breaker for paging.
+- List and lookup actions that use the shared paging model accept `pageNumber`, `pageSize`, `orderBy`, and `sortDir`. The defaults are page 1, 10 items, and ascending ID. Page size is capped at 100.
+- `ApplicationDbContext` sets UTC audit timestamps and captures the authenticated actor ID when available. It generates a new `Guid` version for inserts and modified records. Creation audit fields are preserved on update.
+- Send the current `data.version` in the `version` query parameter on updates and deletes. The service checks it, and EF Core checks the tracked version when saving. A stale write returns `409 Conflict` with `error.messageKey` set to `stale_version`.
+- `CreateRangeAsync` and `UpdateRangeAsync` are service methods. Updates take an ID and version per item and reject duplicate IDs. The service saves the batch as one unit.
+
+## HTTP response format
+
+Both top-level properties are always present in JSON API responses.
+
+| Outcome | HTTP status | `data` | `error` |
+| --- | --- | --- | --- |
+| Read or update | `200 OK` | DTO or page | `null` |
+| Create | `201 Created` with a `Location` header | Created DTO | `null` |
+| Delete | `200 OK` | `null` | `null` |
+| Failure | Appropriate `4xx` or `5xx` | `null` | Error object |
+
+A paged lookup returns the list and its pagination metadata.
+
+```json
+{
+  "data": {
+    "list": [{ "id": 1, "name": "Example" }],
+    "paginationInfo": { "currentPage": 1, "pageSize": 10, "totalPages": 1, "totalItems": 1 }
+  },
+  "error": null
+}
+```
+
+An unsupported sort field returns both languages with a single `messageKey`.
+
+```json
+{
+  "data": null,
+  "error": {
+    "messageKey": "invalid_sort_field",
+    "messageEn": "The requested sort field is not supported.",
+    "messageAr": "حقل الفرز المطلوب غير مدعوم.",
+    "traceId": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-00"
+  }
+}
+```
+
+`error.details` is optional. Each field maps to an array of validation messages, each with `messageEn` and `messageAr`. For example, a page-size error exposes both strings at `error.details.PageSize[0]`. Use `messageKey` for client-side behavior and `traceId` to correlate a response with server logs.
+
+### Where errors are formatted
+
+- Services throw exceptions from `Core/Exceptions/` for expected failures. `GlobalExceptionHandler` maps them to HTTP status codes, including `400` for `BusinessValidationException`, `404` for `NotFoundException`, and `409` for `ConflictException`. Unexpected exceptions return `500` with `internal_error` and a generic message. [Exception handler](WebApi/Middlewares/GlobalExceptionHandler.cs)
+- Invalid request models use the shared response factory and return `400` with `validation_failed`. Status-code pages use the same factory for HTTP errors without a response body, such as an unmatched route or unsupported method. [Error response factory](WebApi/Responses/ApiErrorResponses.cs)
+
+## Add English and Arabic error translations
+
+The API returns `messageEn` and `messageAr` on both the error summary and each validation detail. Clients can switch languages locally. [Error response factory](WebApi/Responses/ApiErrorResponses.cs)
+
+### Add a business error
+
+For example, a feature with a rule that prevents editing locked records can use a new conflict key.
+
+1. Add a stable key to [ErrorKeys.cs](Core/Errors/ErrorKeys.cs).
+
+   ```csharp
+   public const string RecordEditLocked = "record_edit_locked";
+   ```
+
+2. Add one entry with both language strings to the catalog. [ErrorMessages.cs](Core/Errors/ErrorMessages.cs)
+
+   ```csharp
+   [ErrorKeys.RecordEditLocked] = new(
+       MessageEn: "This record is locked for editing.",
+       MessageAr: "هذا السجل مقفل ولا يمكن تعديله."),
+   ```
+
+3. Throw the appropriate exception when the rule fails. The HTTP handler looks up both translations by key.
+
+   ```csharp
+   throw new ConflictException(ErrorKeys.RecordEditLocked);
+   ```
+
+4. Call the endpoint and check the status, `messageKey`, `messageEn`, and `messageAr` in the same response.
+
+### Add a field validation message
+
+For a validation attribute, add both templates in one catalog entry and expose the message through a public static string property on `ValidationMessages`. Use the property name as the catalog key. Set the attribute's `ErrorMessageResourceType` to `typeof(ValidationMessages)` and its `ErrorMessageResourceName` to the property name. Preserve format placeholders in both templates. [Error catalog](Core/Errors/ErrorMessages.cs) · [Validation messages](Core/Errors/ValidationMessages.cs) · [Paging filters](Core/FilterParamsModels/PagingAndSortingParams.cs)
+
+Business rules that produce field-specific errors can pass an `IReadOnlyDictionary<string, ErrorTranslation[]>` to `BusinessValidationException`. The API uses the same field detail format for those errors. [BusinessValidationException](Core/Exceptions/BusinessValidationException.cs)
+
+## Verify a feature
+
+- Build the solution and apply migrations against a fresh SQLite database.
+- Exercise create, read, list, update, and delete. Check paging, supported sort fields, and a stale update or delete.
+- Check the `{data, error}` response for success and failure. Verify that summaries and validation details contain both languages without an `Accept-Language` header.

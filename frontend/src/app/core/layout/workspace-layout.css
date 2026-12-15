@@ -1,0 +1,34 @@
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-inner { min-height: 4.55rem; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+.brand-link { display: inline-flex; line-height: 0; text-decoration: none; flex-shrink: 0; }
+.topbar-actions { display: flex; align-items: center; gap: 0.65rem; }
+.account { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.account-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.15rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--mist);
+  color: var(--green);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.account-name { display: flex; flex-direction: column; min-width: 0; max-width: 10rem; line-height: 1.35; }
+.account-name strong, .account-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-name strong { font-size: 0.82rem; }
+.account-name small { font-size: 0.7rem; color: var(--muted); }
+.account p-button { margin-inline-start: 0.35rem; white-space: nowrap; }
+.workspace { padding-block: clamp(1.45rem, 4vw, 2.6rem) 3rem; }
+.workspace > app-error-message { margin-bottom: 1.25rem; }
+
+@media (max-width: 550px) {
+  .account-name { display: none; }
+  .account p-button { margin-inline-start: 0; }
+}
+
+@media (max-width: 390px) {
+  .topbar-inner { flex-wrap: wrap; padding-block: 0.5rem; }
+  .topbar-actions { margin-inline-start: auto; }
+  .account-avatar { display: none; }
+}

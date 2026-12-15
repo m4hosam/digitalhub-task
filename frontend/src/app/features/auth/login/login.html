@@ -1,0 +1,78 @@
+<app-auth-layout>
+  <h1 id="auth-heading">{{ i18n.t('signIn') }}</h1>
+  <p class="intro">{{ i18n.t('loginIntro') }}</p>
+
+  @if (registeredUsername && !error()) {
+    <p class="auth-notice" role="status">{{ i18n.t('registrationSignInFailed') }}</p>
+  } @else if (expired && !error()) {
+    <p class="auth-notice" role="status">{{ i18n.t('sessionEnded') }}</p>
+  }
+  @if (error(); as failure) {
+    <app-error-message [error]="failure" />
+  }
+
+  <form class="auth-form" [formGroup]="form" (ngSubmit)="signIn()">
+    <div class="field">
+      <label for="username">{{ i18n.t('username') }}</label>
+      <input
+        pInputText id="username" type="text" autocomplete="username" maxlength="32"
+        [placeholder]="i18n.t('usernamePlaceholder')" formControlName="username" required [readOnly]="!!pending()"
+        [invalid]="form.controls.username.touched && form.controls.username.invalid"
+        [attr.aria-invalid]="form.controls.username.touched && form.controls.username.invalid"
+        [attr.aria-describedby]="form.controls.username.touched && form.controls.username.invalid ? 'username-error' : null"
+      >
+      @if (form.controls.username.touched && form.controls.username.invalid) {
+        <small id="username-error" class="field-error">{{ i18n.t('usernameRequired') }}</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="password">{{ i18n.t('password') }}</label>
+      <div class="password-field">
+        <input
+          pInputText id="password" [type]="showPassword() ? 'text' : 'password'"
+          autocomplete="current-password" maxlength="128" [placeholder]="i18n.t('passwordPlaceholder')"
+          formControlName="password" required [readOnly]="!!pending()"
+          [invalid]="form.controls.password.touched && form.controls.password.invalid"
+          [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+          [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null"
+        >
+        <button
+          pButton type="button" severity="secondary" [text]="true" size="small"
+          [attr.aria-label]="i18n.t(showPassword() ? 'hidePassword' : 'showPassword')"
+          (click)="togglePassword()"
+        >
+          <i [class]="showPassword() ? 'pi pi-eye-slash' : 'pi pi-eye'" aria-hidden="true"></i>
+        </button>
+      </div>
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <small id="password-error" class="field-error">{{ i18n.t('passwordRequired') }}</small>
+      }
+    </div>
+
+    <p-button
+      type="submit" [label]="i18n.t('signIn')" icon="pi pi-arrow-right directional-icon" iconPos="right" [fluid]="true"
+      [loading]="pending() === 'manual'" [disabled]="!!pending()"
+    />
+  </form>
+
+  <p class="auth-link">
+    {{ i18n.t('noAccount') }} <a routerLink="/register" [queryParams]="{ returnUrl }">{{ i18n.t('createAccount') }}</a>
+  </p>
+
+  @if (demoAccounts.length) {
+    <section class="demo" aria-labelledby="demo-heading">
+      <h2 id="demo-heading">{{ i18n.t('demoHeading') }}</h2>
+      <p>{{ i18n.t('demoIntro') }}</p>
+      <div class="demo-accounts">
+        @for (account of demoAccounts; track account.username) {
+          <button pButton type="button" [outlined]="true" [disabled]="!!pending()" (click)="useDemo(account)">
+            <span class="demo-avatar" [class.sand]="account.accent === 'sand'" aria-hidden="true">{{ account.initials }}</span>
+            <span class="demo-user" dir="auto"><strong>{{ account.name }}</strong><small>{{ account.username }}</small></span>
+            <i [class]="pending() === account.username ? 'pi pi-spin pi-spinner' : 'pi pi-arrow-up-right directional-icon'" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    </section>
+  }
+</app-auth-layout>

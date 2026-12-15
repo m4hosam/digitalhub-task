@@ -1,0 +1,43 @@
+.back-link { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.15rem; margin-bottom: 1rem; font-size: 0.87rem; font-weight: 800; text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+.back-link i { font-size: 0.82rem; }
+.room-heading, .room-summary, .schedule-header { display: flex; align-items: center; }
+.room-heading { justify-content: space-between; gap: 1rem; margin-bottom: 1.55rem; }
+.room-summary { gap: 0.95rem; min-width: 0; }
+.room-mark { display: grid; place-items: center; flex: 0 0 clamp(3.2rem, 7vw, 4.5rem); aspect-ratio: 1; color: var(--green); background: var(--mist); border-radius: 1rem; }
+.room-mark i { font-size: 1.48rem; }
+h1 { margin: 0; font-size: clamp(2.35rem, 6vw, 3.65rem); letter-spacing: -0.07em; line-height: 1.05; overflow-wrap: anywhere; }
+.room-summary p { display: flex; flex-wrap: wrap; gap: 0.3rem 0.85rem; color: var(--muted); margin: 0.35rem 0 0; font-size: 0.88rem; }
+.room-summary p span { display: inline-flex; gap: 0.36rem; align-items: center; }
+.room-summary p i, .schedule-header p i { font-size: 0.81rem; }
+.schedule { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.schedule-header { justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: clamp(1rem, 3vw, 1.5rem); }
+.schedule-header h2 { margin: 0; font-size: 1.43rem; letter-spacing: -0.05em; }
+.schedule-header p { display: flex; align-items: center; gap: 0.42rem; margin: 0.3rem 0 0; font-size: 0.86rem; color: var(--muted); }
+.date-controls, .calendar-controls { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
+.calendar-controls { flex-wrap: nowrap; min-width: 0; }
+.calendar-controls p-datepicker { width: min(10.1rem, 48vw); }
+.schedule-body { padding: clamp(1rem, 3vw, 1.5rem); }
+.day-heading { display: flex; align-items: baseline; gap: 0.55rem 0.9rem; flex-wrap: wrap; margin-bottom: 0.95rem; }
+.day-heading h3 { margin: 0; font-size: 1.04rem; }
+.day-heading span { color: var(--muted); font-size: 0.8rem; }
+.empty-schedule { display: grid; justify-items: center; align-content: center; gap: 0.6rem; padding: 2rem 1rem; min-height: 15rem; border: 1px dashed #cbdcd1; border-radius: 0.8rem; text-align: center; background: #fafcf9; }
+.empty-schedule > span { display: grid; width: 2.75rem; aspect-ratio: 1; place-items: center; border-radius: 0.75rem; color: var(--green); background: var(--mist); }
+.empty-schedule h4, .empty-schedule p { margin: 0; }
+.empty-schedule p { font-size: 0.88rem; color: var(--muted); }
+.empty-schedule p-button { margin-top: 0.25rem; }
+.closed-hours { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.85rem; }
+.bookings { list-style: none; display: grid; gap: 0.65rem; margin: 0; padding: 0; }
+.bookings li { display: grid; grid-template-columns: minmax(8rem, 0.18fr) minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: 0.75rem; background: #fbfcfa; }
+.booking-time { display: flex; align-items: center; gap: 0.45rem; color: var(--green); font-weight: 800; font-size: 0.86rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.booking-time i { font-size: 0.83rem; }
+.booking-info { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.booking-info small { color: var(--muted); font-size: 0.83rem; }
+.cancel-error { margin-bottom: 1rem; }
+.missing-room p { color: var(--muted); }
+
+@media (max-width: 550px) {
+  .room-heading { align-items: start; flex-direction: column; }
+  .bookings li { grid-template-columns: minmax(0, 1fr) auto; gap: 0.55rem; }
+  .booking-time { grid-column: 1 / -1; }
+}

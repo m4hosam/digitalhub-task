@@ -1,0 +1,59 @@
+services:
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__AppDb: "Data Source=/var/lib/digitalhub/digitalhub.db;Foreign Keys=True;Default Timeout=5"
+      Database__MigrateOnStartup: "true"
+      DataProtection__KeyPath: /var/lib/digitalhub/keys
+      ReverseProxy__KnownProxy: "172.30.76.2"
+    volumes:
+      - app-data:/var/lib/digitalhub
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DIGITALHUB_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - caddy-data:/data
+    networks:
+      # The API accepts forwarded headers only from this address.
+      default:
+        ipv4_address: 172.30.76.2
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--no-check-certificate", "-O", "/dev/null", "https://localhost:8443/healthz"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.76.0/24
+          ip_range: 172.30.76.128/25
+
+volumes:
+  app-data:
+  caddy-data:

@@ -1,0 +1,38 @@
+<section class="rooms-banner" aria-labelledby="rooms-heading">
+  <div class="banner-copy">
+    <p class="location"><i class="pi pi-map-marker" aria-hidden="true"></i> {{ i18n.t('officeLocation') }}</p>
+    <h1 id="rooms-heading">{{ i18n.t('meetingRooms') }}</h1>
+    <p>{{ i18n.t('roomsIntro') }}</p>
+  </div>
+</section>
+
+<section class="rooms-directory" aria-labelledby="directory-heading">
+  @let result = state();
+  <header>
+    <div class="directory-title">
+      <h2 id="directory-heading">{{ i18n.t('allRooms') }}</h2>
+      @if (result.status === 'ready') {
+        <span>{{ i18n.count('rooms', result.data.length) }}</span>
+      }
+    </div>
+    <a pButton routerLink="/rooms/availability" class="availability-link">
+      <i class="pi pi-search" aria-hidden="true"></i> {{ i18n.t('findAvailableRooms') }}
+    </a>
+  </header>
+
+  @switch (result.status) {
+    @case ('loading') {
+      <app-loading [label]="i18n.t('loadingRooms')" />
+    }
+    @case ('error') {
+      <app-error-message [error]="result.error" [retryable]="true" (retry)="retry()" />
+    }
+    @case ('ready') {
+      @if (result.data.length) {
+        <app-room-grid [rooms]="result.data" />
+      } @else {
+        <p class="empty">{{ i18n.t('noRooms') }}</p>
+      }
+    }
+  }
+</section>

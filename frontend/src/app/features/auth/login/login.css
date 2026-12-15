@@ -1,0 +1,26 @@
+.auth-notice { background: var(--mist); border-radius: 0.6rem; padding: 0.75rem; }
+
+.demo { margin-top: 1.7rem; padding-top: 1.35rem; border-top: 1px solid var(--line); }
+.demo h2 { margin: 0; font-size: 0.96rem; }
+.demo p { margin: 0.3rem 0 0.9rem; font-size: 0.84rem; color: var(--muted); }
+.demo-accounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.demo-accounts button { justify-content: start; min-width: 0; padding: 0.62rem; gap: 0.48rem; color: var(--ink); border-color: var(--line); }
+.demo-accounts button > i { font-size: 0.65rem; margin-inline-start: auto; color: var(--green); }
+.demo-avatar { background: #e6f1e8; color: #205943; }
+.demo-avatar.sand { background: #f5e9d9; color: #71451d; }
+.demo-avatar {
+  display: grid;
+  flex: 0 0 1.85rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+.demo-user { display: grid; gap: 0.14rem; text-align: start; min-width: 0; }
+.demo-user strong { font-size: 0.75rem; }
+.demo-user small { font-size: 0.67rem; color: var(--muted); }
+
+@media (max-width: 360px) {
+  .demo-accounts { grid-template-columns: 1fr; }
+}

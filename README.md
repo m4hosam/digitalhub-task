@@ -42,7 +42,7 @@ cd frontend
 npm ci
 mkdir .ssl
 dotnet dev-certs https --export-path .ssl/localhost.pem --format PEM --no-password
-npm start -- --ssl-cert .ssl/localhost.pem --ssl-key .ssl/localhost.key
+npm run start:https
 ```
 
 Open [DigitalHub Rooms](https://localhost:4200). Select **Create an account** to register with a display name, username, and password. The app signs you in and opens the page you originally requested, or the room directory if you came directly to registration. In Development, you can also select **Demo Alice** or **Demo Bob** to sign in immediately. Choose a room, pick a date, and select **New booking**. The schedule shows **Cancel** for bookings created by the signed-in user.

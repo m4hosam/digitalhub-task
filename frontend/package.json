@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start": "ng serve",
+    "start:https": "ng serve --ssl-cert .ssl/localhost.pem --ssl-key .ssl/localhost.key",
     "build": "ng build",
     "test": "ng test"
   },
